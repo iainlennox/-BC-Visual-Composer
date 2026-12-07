@@ -1,0 +1,105 @@
+# BC Visual Composer
+
+**See what Microsoft Dynamics 365 Business Central actually does when you press Post.**
+
+BC Visual Composer is an interactive, visual explorer for Business Central processes. Pick a process such as
+*Post Sales Order* or *Post Cash Receipt Journal* and you get a diagram of every table, codeunit and page involved.
+Then you step through it, or press play, and watch the posting happen:
+
+- **Which objects run, in order.** Sales-Post → Sales Post Invoice → Gen. Jnl.-Post Line, and so on, with animated arrows.
+- **Which tables are touched and how.** Each box gets **R**ead / **I**nsert / **M**odify / **D**elete badges as the posting goes.
+- **What the data looks like.** Sample item ledger entries, value entries, customer ledger entries and G/L entries (debits
+  and credits that balance) for each step.
+- **Where you can hook in.** The integration events raised at each step, with the real AL signature and a one-click
+  `[EventSubscriber]` stub.
+- **What depends on setup.** Conditional steps (e.g. *only if Automatic Cost Posting is on*) are drawn dashed amber.
+
+It is meant for consultants, developers and power users who think visually: to learn how posting works, to explain it
+to others, or to find the right table or event before writing an extension.
+
+![BC Visual Composer showing Post Sales Order step 10 with the Microsoft Learn panel open](docs/screenshot.png)
+
+### Verified against Microsoft Learn
+
+Every object ID and name, and every event name used in the app, is checked automatically against Microsoft's
+[Business Central application reference](https://learn.microsoft.com/en-us/dynamics365/business-central/application/)
+(see [docs/learn-verification.md](docs/learn-verification.md)). Clicking any object shows Microsoft's description, its
+namespace and app, the tables a codeunit is declared to read/insert/modify/delete, and its full searchable event list.
+
+### Processes so far
+
+| Area | Processes |
+|---|---|
+| **Sales** | Post Sales Order (Ship & Invoice), Ship only, Invoice a Shipped Order, Prepayment Invoice, Sales Invoice, Credit Memo, Return Order, Cash Receipt Journal (applied), Apply Posted Customer Entries |
+| **Purchase** | Post Purchase Order (Receive & Invoice). More coming next. |
+| **Finance** | Post Purchase Journal |
+
+The data is static today (a modelled scenario with sample records). A live mode that reads a real BC sandbox is on the roadmap.
+
+> Not affiliated with or endorsed by Microsoft. Business Central is a trademark of Microsoft. The process flows and sample
+> data are a teaching model. Always confirm behaviour in your own environment and version.
+
+## Run
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run check    # validate process data (unknown objects, layout overlaps, G/L balance)
+npm run learn    # verify every object ID/name and event name against Microsoft Learn, refresh official metadata
+```
+
+Keys: `←` `→` step, `Space` play/pause, `Esc` closes the detail panel. The URL (`#sales-order-post/7`) links to a specific step.
+
+## How it's built
+
+| Path | What |
+|---|---|
+| `src/model.ts` | Types: `Process`, `Step`, `Touch` (object + op R/I/M/D/C), `Flow` (edge), `RecordSample` |
+| `src/data/catalog.ts` | Shared catalog of BC objects (table/codeunit ID, name, category, description, key fields) |
+| `src/data/processes/<area>/*.ts` | One file per process: lane layout + ordered steps |
+| `src/data/processes/sales/common.ts` | Shared lanes and sample G/L accounts so scenarios stay consistent |
+| `src/data/validate.ts` | Data checks (also logged to the browser console in dev) |
+| `src/state.ts` | Works out node and edge state (future / active / done) for the current step |
+| `src/components/` | React Flow canvas, step panel, process list, object detail drawer |
+
+### Adding a process
+
+1. Add any missing objects to `catalog.ts`.
+2. Create `src/data/processes/<area>/<name>.ts` exporting a `Process` (set `area` and `group` for the sidebar). In `layout`, give each object a `lane` (column) and `row`.
+   Each `step` lists its `touches` and its `flows`. The diagram's edges are built from all the flows.
+3. Register it in `src/data/processes/index.ts` (and remove it from `PLANNED`).
+4. Run `npm run check`. Steps with a `condition` show dashed amber on the diagram.
+
+## Accuracy & Microsoft Learn verification
+
+`npm run learn` (`scripts/learn_sync.py`, standard library only) reads Microsoft Learn's
+[Business Central application reference](https://learn.microsoft.com/en-us/dynamics365/business-central/application/)
+for the Base Application and Business Foundation apps, then:
+
+- checks every catalog object's **ID and name** against its Learn page;
+- checks every **event** referenced in a step exists on that codeunit;
+- writes `src/data/learn.generated.json` (namespace, official description, declared table permissions) and
+  `public/learn/<key>.json` (full event list with descriptions and AL signatures, lazy-loaded);
+- writes the report to `docs/learn-verification.md`, and exits non-zero on any mismatch.
+
+Pages are cached in `.cache/learn`. Use `--refresh` to re-download. `python3 scripts/learn_lookup.py search "post invoice"`
+and `python3 scripts/learn_lookup.py codeunit "Sales Post Invoice" --events` help when modelling new processes.
+
+In the app, every object's detail panel shows the Learn data, and each event has a **Copy subscriber** button that
+generates an `[EventSubscriber]` stub from the real signature.
+
+What is *not* verified by Learn: the step order, which codeunit calls which, and the sample data. These are a teaching model
+built from how Base Application posting works. The declared permissions on each codeunit are a useful cross-check.
+
+## Roadmap
+
+- **Sales:** done (orders: ship / invoice / both / prepayment; invoice; credit memo; return order; cash receipt; apply entries).
+- **Purchase (next):** receive only, invoice received, prepayment, invoice, credit memo, return order, item charges, payment journal, apply vendor entries.
+- **Later:** general journal, reversal, item journal, adjust cost, transfers.
+- **Live sandbox mode:** add a `DataSource` interface with `static` and `live` implementations. Live mode would:
+  - authenticate with Entra ID (MSAL, device code or SPA) against a BC sandbox;
+  - read the entries a real posting created through API v2.0 (`generalLedgerEntries`, `customerLedgerEntries`,
+    `itemLedgerEntries`, `salesInvoices`, …), filtered by document number;
+  - optionally use a small AL extension with custom API pages for tables v2.0 doesn't expose (Value Entry, VAT Entry,
+    Item Application Entry, G/L Register). Event subscribers could record the actual call sequence during a posting.
+- **Compare mode:** diff two postings (for example Ship only vs Ship & Invoice, or Automatic Cost Posting on vs off).

@@ -1,0 +1,1390 @@
+{
+ "source": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/",
+ "generated": "2026-12-07",
+ "objects": {
+  "GLSetup": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.setup.general-ledger-setup",
+   "id": 98,
+   "name": "General Ledger Setup",
+   "namespace": "Microsoft.Finance.GeneralLedger.Setup",
+   "description": "Core financial system configuration table controlling posting permissions, currency settings, VAT handling, and dimension management. Manages global financial parameters including rounding precision, job queue integration, and additional reporting currency setup.",
+   "permissions": [],
+   "eventCount": 4
+  },
+  "SalesSetup": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.setup.sales-&-receivables-setup",
+   "id": 311,
+   "name": "Sales & Receivables Setup",
+   "namespace": "Microsoft.Sales.Setup",
+   "description": "Stores configuration settings for the Sales and Receivables module, including posting options, number series, pricing methods, archiving preferences, and Dynamics 365 Sales integration.",
+   "permissions": [],
+   "eventCount": 0
+  },
+  "PurchSetup": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.setup.purchases-&-payables-setup",
+   "id": 312,
+   "name": "Purchases & Payables Setup",
+   "namespace": "Microsoft.Purchases.Setup",
+   "description": "Specifies the type of purchase discounts to post separately. No Discounts: Discounts are not posted separately but instead will subtract the discount before posting. Invoice Discounts: The invoice discount and invoice amount are posted simultaneously, based on the Purch. Inv. Disc. Account field in the General Posting Setup window. Line Discounts: The line discount and the invoice amount will be posted simultaneously, based on Purch. Line Disc. Account field in the General Posting Setup window. All Discounts: The invoice and line discounts and the invoice amount will be posted simultaneously, based on the Purch. Inv. Disc. Account field and Purch. Line. Disc. Account fields in the General Posting Setup window.",
+   "permissions": [],
+   "eventCount": 2
+  },
+  "InvSetup": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.setup.inventory-setup",
+   "id": 313,
+   "name": "Inventory Setup",
+   "namespace": "Microsoft.Inventory.Setup",
+   "description": "Specifies if value entries are automatically posted to the inventory account, adjustment account, and COGS account in the general ledger when an item transaction is posted. Alternatively, you can manually post the values at regular intervals with the Post Inventory Cost to G/L batch job. Note that costs must be adjusted before posting to the general ledger.",
+   "permissions": [
+    {
+     "table": "Inventory Adjmt. Entry (Order)",
+     "perms": "m"
+    }
+   ],
+   "eventCount": 1
+  },
+  "GenPostingSetup": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.setup.general-posting-setup",
+   "id": 252,
+   "name": "General Posting Setup",
+   "namespace": "Microsoft.Finance.GeneralLedger.Setup",
+   "description": "Defines G/L account assignments for automatic posting based on combinations of general business and product posting groups. Controls G/L account selection for sales, purchase, inventory, payment discount, and payment tolerance transactions.",
+   "permissions": [],
+   "eventCount": 25
+  },
+  "VATPostingSetup": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.vat.setup.vat-posting-setup",
+   "id": 325,
+   "name": "VAT Posting Setup",
+   "namespace": "Microsoft.Finance.VAT.Setup",
+   "description": "Defines VAT calculation rules and G/L account mappings for specific combinations of VAT business and product posting groups. Core table controlling VAT processing, account assignments, and calculation methods for all VAT transactions.",
+   "permissions": [],
+   "eventCount": 3
+  },
+  "CustPostingGroup": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.customer.customer-posting-group",
+   "id": 92,
+   "name": "Customer Posting Group",
+   "namespace": "Microsoft.Sales.Customer",
+   "description": "Defines G/L account mappings for customer transactions including receivables and discounts.",
+   "permissions": [],
+   "eventCount": 1
+  },
+  "VendPostingGroup": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.vendor.vendor-posting-group",
+   "id": 93,
+   "name": "Vendor Posting Group",
+   "namespace": "Microsoft.Purchases.Vendor",
+   "description": "Specifies an identifier for the vendor posting group.",
+   "permissions": [],
+   "eventCount": 0
+  },
+  "InvPostingSetup": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.item.inventory-posting-setup",
+   "id": 5813,
+   "name": "Inventory Posting Setup",
+   "namespace": "Microsoft.Inventory.Item",
+   "description": "Specifies the location code for setting up posting groups of inventory to general ledger.",
+   "permissions": [],
+   "eventCount": 1
+  },
+  "NoSeriesLine": {
+   "app": "business-foundation",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/business-foundation/table/microsoft.foundation.noseries.no.-series-line",
+   "id": 309,
+   "name": "No. Series Line",
+   "namespace": "Microsoft.Foundation.NoSeries",
+   "description": "",
+   "permissions": [],
+   "eventCount": 0
+  },
+  "GenJnlTemplate": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.journal.gen.-journal-template",
+   "id": 80,
+   "name": "Gen. Journal Template",
+   "namespace": "Microsoft.Finance.GeneralLedger.Journal",
+   "description": "Stores journal template definitions that control journal behavior, validation rules, and user interface features. Templates provide the framework for different types of journals with specialized functionality for specific business processes.",
+   "permissions": [],
+   "eventCount": 3
+  },
+  "PaymentTerms": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.foundation.paymentterms.payment-terms",
+   "id": 3,
+   "name": "Payment Terms",
+   "namespace": "Microsoft.Foundation.PaymentTerms",
+   "description": "",
+   "permissions": [],
+   "eventCount": 1
+  },
+  "BankAccPostingGroup": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.bank.bankaccount.bank-account-posting-group",
+   "id": 277,
+   "name": "Bank Account Posting Group",
+   "namespace": "Microsoft.Bank.BankAccount",
+   "description": "Defines G/L account assignments for bank account posting operations. Maps bank account transactions to appropriate general ledger accounts.",
+   "permissions": [],
+   "eventCount": 0
+  },
+  "ReturnReason": {
+   "app": "business-foundation",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/business-foundation/table/microsoft.foundation.auditcodes.return-reason",
+   "id": 6635,
+   "name": "Return Reason",
+   "namespace": "Microsoft.Foundation.AuditCodes",
+   "description": "Return reason codes indicate why a product was returned.",
+   "permissions": [],
+   "eventCount": 0
+  },
+  "Customer": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.customer.customer",
+   "id": 18,
+   "name": "Customer",
+   "namespace": "Microsoft.Sales.Customer",
+   "description": "Stores customer master data including contact information, financial settings, and sales preferences.",
+   "permissions": [
+    {
+     "table": "Cust. Ledger Entry",
+     "perms": "r"
+    },
+    {
+     "table": "VAT Registration Log",
+     "perms": "rd"
+    },
+    {
+     "table": "Price List Header",
+     "perms": "rd"
+    },
+    {
+     "table": "Price List Line",
+     "perms": "rd"
+    },
+    {
+     "table": "Sales Price",
+     "perms": "rd"
+    },
+    {
+     "table": "Sales Line Discount",
+     "perms": "rd"
+    },
+    {
+     "table": "Sales Price Access",
+     "perms": "rd"
+    },
+    {
+     "table": "Sales Discount Access",
+     "perms": "rd"
+    }
+   ],
+   "eventCount": 61
+  },
+  "Vendor": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.vendor.vendor",
+   "id": 23,
+   "name": "Vendor",
+   "namespace": "Microsoft.Purchases.Vendor",
+   "description": "Specifies the number of the vendor. The field is either filled automatically from a defined number series, or you enter the number manually because you have enabled manual number entry in the number-series setup.",
+   "permissions": [
+    {
+     "table": "Vendor Ledger Entry",
+     "perms": "r"
+    },
+    {
+     "table": "Price List Header",
+     "perms": "rd"
+    },
+    {
+     "table": "Price List Line",
+     "perms": "rd"
+    },
+    {
+     "table": "Purchase Price",
+     "perms": "rd"
+    },
+    {
+     "table": "Purchase Line Discount",
+     "perms": "rd"
+    },
+    {
+     "table": "Purchase Price Access",
+     "perms": "rd"
+    },
+    {
+     "table": "Purchase Discount Access",
+     "perms": "rd"
+    }
+   ],
+   "eventCount": 44
+  },
+  "Item": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.item.item",
+   "id": 27,
+   "name": "Item",
+   "namespace": "Microsoft.Inventory.Item",
+   "description": "Specifies the number of the item.",
+   "permissions": [
+    {
+     "table": "Bin Content",
+     "perms": "d"
+    },
+    {
+     "table": "Planning Assignment",
+     "perms": "d"
+    }
+   ],
+   "eventCount": 66
+  },
+  "GLAccount": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.account.g-l-account",
+   "id": 15,
+   "name": "G/L Account",
+   "namespace": "Microsoft.Finance.GeneralLedger.Account",
+   "description": "Central master data table for general ledger accounts containing the chart of accounts structure. Supports financial reporting, dimension analysis, budgeting, and multi-currency operations.",
+   "permissions": [],
+   "eventCount": 7
+  },
+  "BankAccount": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.bank.bankaccount.bank-account",
+   "id": 270,
+   "name": "Bank Account",
+   "namespace": "Microsoft.Bank.BankAccount",
+   "description": "Master data table for bank account information and configuration. Supports multi-currency accounts, payment processing, statement import, and reconciliation.",
+   "permissions": [
+    {
+     "table": "Bank Account Ledger Entry",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 28
+  },
+  "PageApplyCustEntries": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/page/microsoft.sales.receivables.apply-customer-entries",
+   "id": 232,
+   "name": "Apply Customer Entries",
+   "namespace": "Microsoft.Sales.Receivables",
+   "description": "Displays open customer ledger entries and enables users to select and apply payments to invoices.",
+   "permissions": [],
+   "eventCount": 35
+  },
+  "SalesHeader": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.document.sales-header",
+   "id": 36,
+   "name": "Sales Header",
+   "namespace": "Microsoft.Sales.Document",
+   "description": "Stores document-level information for sales quotes, orders, invoices, credit memos, blanket orders, and return orders.",
+   "permissions": [],
+   "eventCount": 391
+  },
+  "SalesLine": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.document.sales-line",
+   "id": 37,
+   "name": "Sales Line",
+   "namespace": "Microsoft.Sales.Document",
+   "description": "Stores line-level details for sales documents including items, quantities, prices, and discounts.",
+   "permissions": [
+    {
+     "table": "Sales Line",
+     "perms": "m"
+    }
+   ],
+   "eventCount": 411
+  },
+  "SalesHeaderArchive": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.archive.sales-header-archive",
+   "id": 5107,
+   "name": "Sales Header Archive",
+   "namespace": "Microsoft.Sales.Archive",
+   "description": "Stores archived versions of sales document headers for historical reference and audit trails.",
+   "permissions": [],
+   "eventCount": 1
+  },
+  "PurchHeader": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.document.purchase-header",
+   "id": 38,
+   "name": "Purchase Header",
+   "namespace": "Microsoft.Purchases.Document",
+   "description": "Specifies the vendor who will deliver the goods or services. Each vendor has a unique number to help you track related documents. The number can come from a number series or be added manually.",
+   "permissions": [],
+   "eventCount": 291
+  },
+  "PurchLine": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.document.purchase-line",
+   "id": 39,
+   "name": "Purchase Line",
+   "namespace": "Microsoft.Purchases.Document",
+   "description": "Specifies the type of document that you are about to create.",
+   "permissions": [
+    {
+     "table": "Purchase Line",
+     "perms": "m"
+    }
+   ],
+   "eventCount": 411
+  },
+  "PurchHeaderArchive": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.archive.purchase-header-archive",
+   "id": 5109,
+   "name": "Purchase Header Archive",
+   "namespace": "Microsoft.Purchases.Archive",
+   "description": "Specifies the name of the vendor who delivered the items.",
+   "permissions": [],
+   "eventCount": 1
+  },
+  "GenJnlBatch": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.journal.gen.-journal-batch",
+   "id": 232,
+   "name": "Gen. Journal Batch",
+   "namespace": "Microsoft.Finance.GeneralLedger.Journal",
+   "description": "Stores journal batch configurations that group journal lines for processing and provide default settings. Batches inherit behavior from journal templates and enable organized transaction entry with shared defaults.",
+   "permissions": [],
+   "eventCount": 8
+  },
+  "GenJnlLine": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.journal.gen.-journal-line",
+   "id": 81,
+   "name": "Gen. Journal Line",
+   "namespace": "Microsoft.Finance.GeneralLedger.Journal",
+   "description": "Stores general journal line transactions for all journal types including general, sales, purchase, cash receipt, and payment journals. Central table for financial transactions before posting to ledger entries with comprehensive validation and workflow integration.",
+   "permissions": [],
+   "eventCount": 267
+  },
+  "InvPostingBuffer": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.receivablespayables.invoice-posting-buffer",
+   "id": 55,
+   "name": "Invoice Posting Buffer",
+   "namespace": "Microsoft.Finance.ReceivablesPayables",
+   "description": "Temporary buffer table for accumulating and organizing invoice posting entries before G/L posting. Groups posting entries by account, dimensions, and posting characteristics for efficient batch processing.",
+   "permissions": [],
+   "eventCount": 18
+  },
+  "PostedGenJnlLine": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.journal.posted-gen.-journal-line",
+   "id": 181,
+   "name": "Posted Gen. Journal Line",
+   "namespace": "Microsoft.Finance.GeneralLedger.Journal",
+   "description": "Table storing historical records of posted general journal lines for audit trail and reference purposes. Maintains complete transaction history including account details, amounts, dimensions, and posting information.",
+   "permissions": [],
+   "eventCount": 2
+  },
+  "CU81": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.posting.sales-post-(yes-no)",
+   "id": 81,
+   "name": "Sales-Post (Yes/No)",
+   "namespace": "Microsoft.Sales.Posting",
+   "description": "Prompts the user for confirmation and posting options before posting a sales document.",
+   "permissions": [],
+   "eventCount": 9
+  },
+  "CU80": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.posting.sales-post",
+   "id": 80,
+   "name": "Sales-Post",
+   "namespace": "Microsoft.Sales.Posting",
+   "description": "Posts sales documents by creating ledger entries for customers, items, resources, fixed assets, and the general ledger.",
+   "permissions": [
+    {
+     "table": "Sales Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Sales Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purchase Header",
+     "perms": "rm"
+    },
+    {
+     "table": "Purchase Line",
+     "perms": "rm"
+    },
+    {
+     "table": "Sales Shipment Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Sales Shipment Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Sales Invoice Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Sales Invoice Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Sales Cr.Memo Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Sales Cr.Memo Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purch. Rcpt. Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purch. Rcpt. Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Drop Shpt. Post. Buffer",
+     "perms": "rimd"
+    },
+    {
+     "table": "General Posting Setup",
+     "perms": "rimd"
+    },
+    {
+     "table": "Posted Assemble-to-Order Link",
+     "perms": "ri"
+    },
+    {
+     "table": "Item Entry Relation",
+     "perms": "ri"
+    },
+    {
+     "table": "Value Entry Relation",
+     "perms": "rid"
+    },
+    {
+     "table": "Return Receipt Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Return Receipt Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "G/L Entry",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 523
+  },
+  "CU414": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.document.release-sales-document",
+   "id": 414,
+   "name": "Release Sales Document",
+   "namespace": "Microsoft.Sales.Document",
+   "description": "Releases sales documents for further processing such as shipping, invoicing, or warehouse handling.",
+   "permissions": [
+    {
+     "table": "Sales Header",
+     "perms": "rm"
+    },
+    {
+     "table": "Sales Line",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 38
+  },
+  "CU91": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.posting.purch.-post-(yes-no)",
+   "id": 91,
+   "name": "Purch.-Post (Yes/No)",
+   "namespace": "Microsoft.Purchases.Posting",
+   "description": "",
+   "permissions": [],
+   "eventCount": 10
+  },
+  "CU90": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.posting.purch.-post",
+   "id": 90,
+   "name": "Purch.-Post",
+   "namespace": "Microsoft.Purchases.Posting",
+   "description": "Copies all the purchase lines to a temporary table to speed up later processing",
+   "permissions": [
+    {
+     "table": "Sales Header",
+     "perms": "rm"
+    },
+    {
+     "table": "Sales Line",
+     "perms": "rm"
+    },
+    {
+     "table": "Purchase Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purchase Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Vendor Posting Group",
+     "perms": "rimd"
+    },
+    {
+     "table": "Inventory Posting Group",
+     "perms": "rimd"
+    },
+    {
+     "table": "Sales Shipment Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Sales Shipment Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purch. Rcpt. Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purch. Rcpt. Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purch. Inv. Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purch. Inv. Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purch. Cr. Memo Hdr.",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purch. Cr. Memo Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Drop Shpt. Post. Buffer",
+     "perms": "rimd"
+    },
+    {
+     "table": "Item Entry Relation",
+     "perms": "ri"
+    },
+    {
+     "table": "Value Entry Relation",
+     "perms": "rid"
+    },
+    {
+     "table": "Return Shipment Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Return Shipment Line",
+     "perms": "rimd"
+    }
+   ],
+   "eventCount": 492
+  },
+  "CU415": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.document.release-purchase-document",
+   "id": 415,
+   "name": "Release Purchase Document",
+   "namespace": "Microsoft.Purchases.Document",
+   "description": "",
+   "permissions": [
+    {
+     "table": "Purchase Header",
+     "perms": "rm"
+    },
+    {
+     "table": "Purchase Line",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 25
+  },
+  "CU443": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.posting.sales-post-prepayment-(yes-no)",
+   "id": 443,
+   "name": "Sales-Post Prepayment (Yes/No)",
+   "namespace": "Microsoft.Sales.Posting",
+   "description": "Prompts the user for confirmation before posting prepayment invoices or credit memos for sales orders.",
+   "permissions": [],
+   "eventCount": 7
+  },
+  "CU442": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.posting.sales-post-prepayments",
+   "id": 442,
+   "name": "Sales-Post Prepayments",
+   "namespace": "Microsoft.Sales.Posting",
+   "description": "Posts prepayment invoices and credit memos for sales orders, creating the corresponding ledger entries and posted documents.",
+   "permissions": [
+    {
+     "table": "Sales Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Sales Invoice Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Sales Invoice Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Sales Cr.Memo Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Sales Cr.Memo Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "General Posting Setup",
+     "perms": "rimd"
+    }
+   ],
+   "eventCount": 72
+  },
+  "CU226": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.receivables.custentry-apply-posted-entries",
+   "id": 226,
+   "name": "CustEntry-Apply Posted Entries",
+   "namespace": "Microsoft.Sales.Receivables",
+   "description": "Processes the application and unapplication of posted customer ledger entries, enabling payment matching and reversal operations.",
+   "permissions": [
+    {
+     "table": "Cust. Ledger Entry",
+     "perms": "rimd"
+    }
+   ],
+   "eventCount": 28
+  },
+  "CU815": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.posting.sales-post-invoice",
+   "id": 815,
+   "name": "Sales Post Invoice",
+   "namespace": "Microsoft.Sales.Posting",
+   "description": "Implements the invoice posting interface to create general ledger entries, customer ledger entries, and deferral schedules for sales invoices.",
+   "permissions": [
+    {
+     "table": "Invoice Posting Buffer",
+     "perms": "rimd"
+    }
+   ],
+   "eventCount": 0
+  },
+  "CU825": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.posting.sales-post-invoice-events",
+   "id": 825,
+   "name": "Sales Post Invoice Events",
+   "namespace": "Microsoft.Sales.Posting",
+   "description": "Provides integration events for customizing the sales invoice posting process.",
+   "permissions": [],
+   "eventCount": 60
+  },
+  "CU816": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.posting.purch.-post-invoice",
+   "id": 816,
+   "name": "Purch. Post Invoice",
+   "namespace": "Microsoft.Purchases.Posting",
+   "description": "",
+   "permissions": [
+    {
+     "table": "Invoice Posting Buffer",
+     "perms": "rimd"
+    }
+   ],
+   "eventCount": 0
+  },
+  "CU826": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.posting.purch.-post-invoice-events",
+   "id": 826,
+   "name": "Purch. Post Invoice Events",
+   "namespace": "Microsoft.Purchases.Posting",
+   "description": "This element will become obsolete from version 27.0. Use the procedure with AccountNo parameter instead.",
+   "permissions": [],
+   "eventCount": 63
+  },
+  "CU5063": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.utilities.archivemanagement",
+   "id": 5063,
+   "name": "ArchiveManagement",
+   "namespace": "Microsoft.Utilities",
+   "description": "",
+   "permissions": [],
+   "eventCount": 44
+  },
+  "CU60": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.document.sales-calc.-discount",
+   "id": 60,
+   "name": "Sales-Calc. Discount",
+   "namespace": "Microsoft.Sales.Document",
+   "description": "Calculates invoice discounts for sales documents based on customer discount settings.",
+   "permissions": [],
+   "eventCount": 18
+  },
+  "CU225": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.finance.receivablespayables.gen.-jnl.-apply",
+   "id": 225,
+   "name": "Gen. Jnl.-Apply",
+   "namespace": "Microsoft.Finance.ReceivablesPayables",
+   "description": "Handles application of general journal lines to customer, vendor, and employee ledger entries. Provides payment application functionality with automatic settlement calculation and currency handling.",
+   "permissions": [],
+   "eventCount": 43
+  },
+  "NoSeriesCU": {
+   "app": "business-foundation",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/business-foundation/codeunit/microsoft.foundation.noseries.no.-series",
+   "id": 310,
+   "name": "No. Series",
+   "namespace": "Microsoft.Foundation.NoSeries",
+   "description": "Provides an interface for interacting with No. Series. This codeunit actively uses the database to perform the operations (it does not batch requests). For further performance and batching, look at codeunit \"No. Series Batch\".",
+   "permissions": [],
+   "eventCount": 2
+  },
+  "CU1303": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.history.correct-posted-sales-invoice",
+   "id": 1303,
+   "name": "Correct Posted Sales Invoice",
+   "namespace": "Microsoft.Sales.History",
+   "description": "Handles the correction of posted sales invoices by creating a corrective sales credit memo.",
+   "permissions": [
+    {
+     "table": "Sales Invoice Header",
+     "perms": "rm"
+    },
+    {
+     "table": "Sales Cr.Memo Header",
+     "perms": "rm"
+    }
+   ],
+   "eventCount": 32
+  },
+  "CU82": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.posting.sales-post-+-print",
+   "id": 82,
+   "name": "Sales-Post + Print",
+   "namespace": "Microsoft.Sales.Posting",
+   "description": "Posts a sales document and prints or emails the posted document based on user selection.",
+   "permissions": [],
+   "eventCount": 13
+  },
+  "CU88": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.posting.sales-post-via-job-queue",
+   "id": 88,
+   "name": "Sales Post via Job Queue",
+   "namespace": "Microsoft.Sales.Posting",
+   "description": "Posts a single sales document through the job queue for background processing.",
+   "permissions": [],
+   "eventCount": 7
+  },
+  "CU22": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.inventory.posting.item-jnl.-post-line",
+   "id": 22,
+   "name": "Item Jnl.-Post Line",
+   "namespace": "Microsoft.Inventory.Posting",
+   "description": "Posts the provided item journal line. The line is copied to a global variable. A check is performed to ensure the Item and Variant are not blocked.",
+   "permissions": [
+    {
+     "table": "Item Ledger Entry",
+     "perms": "rimd"
+    },
+    {
+     "table": "Item Register",
+     "perms": "rimd"
+    },
+    {
+     "table": "Phys. Inventory Ledger Entry",
+     "perms": "rimd"
+    },
+    {
+     "table": "Item Application Entry",
+     "perms": "rimd"
+    },
+    {
+     "table": "Stockkeeping Unit",
+     "perms": "rimd"
+    },
+    {
+     "table": "Value Entry",
+     "perms": "rimd"
+    },
+    {
+     "table": "Avg. Cost Adjmt. Entry Point",
+     "perms": "rim"
+    },
+    {
+     "table": "Post Value Entry to G/L",
+     "perms": "ri"
+    },
+    {
+     "table": "Inventory Adjmt. Entry (Order)",
+     "perms": "rim"
+    },
+    {
+     "table": "Job Planning Line",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 344
+  },
+  "CU5802": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.inventory.costing.inventory-posting-to-g-l",
+   "id": 5802,
+   "name": "Inventory Posting To G/L",
+   "namespace": "Microsoft.Inventory.Costing",
+   "description": "",
+   "permissions": [
+    {
+     "table": "G/L Account",
+     "perms": "r"
+    },
+    {
+     "table": "Invt. Posting Buffer",
+     "perms": "rimd"
+    },
+    {
+     "table": "Value Entry",
+     "perms": "rm"
+    },
+    {
+     "table": "G/L - Item Ledger Relation",
+     "perms": "rimd"
+    }
+   ],
+   "eventCount": 60
+  },
+  "CU12": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.finance.generalledger.posting.gen.-jnl.-post-line",
+   "id": 12,
+   "name": "Gen. Jnl.-Post Line",
+   "namespace": "Microsoft.Finance.GeneralLedger.Posting",
+   "description": "Core posting engine for individual general journal lines with comprehensive validation and ledger entry creation. Handles posting transactions to general ledger, customer/vendor ledgers, VAT entries, and auxiliary registers. Provides advanced features including currency handling, dimension processing, and deferral management.",
+   "permissions": [
+    {
+     "table": "G/L Account",
+     "perms": "r"
+    },
+    {
+     "table": "G/L Entry",
+     "perms": "rimd"
+    },
+    {
+     "table": "Cust. Ledger Entry",
+     "perms": "rimd"
+    },
+    {
+     "table": "Vendor Ledger Entry",
+     "perms": "rimd"
+    },
+    {
+     "table": "G/L Register",
+     "perms": "Rimd"
+    },
+    {
+     "table": "G/L Entry - VAT Entry Link",
+     "perms": "rimd"
+    },
+    {
+     "table": "VAT Entry",
+     "perms": "Rimd"
+    },
+    {
+     "table": "Bank Account Ledger Entry",
+     "perms": "rimd"
+    },
+    {
+     "table": "Check Ledger Entry",
+     "perms": "rimd"
+    },
+    {
+     "table": "Detailed Cust. Ledg. Entry",
+     "perms": "Rimd"
+    },
+    {
+     "table": "Detailed Vendor Ledg. Entry",
+     "perms": "Rimd"
+    },
+    {
+     "table": "Line Fee Note on Report Hist.",
+     "perms": "rim"
+    },
+    {
+     "table": "Employee Ledger Entry",
+     "perms": "Rimd"
+    },
+    {
+     "table": "Detailed Employee Ledger Entry",
+     "perms": "Rimd"
+    },
+    {
+     "table": "FA Ledger Entry",
+     "perms": "rimd"
+    },
+    {
+     "table": "FA Register",
+     "perms": "rimd"
+    },
+    {
+     "table": "Maintenance Ledger Entry",
+     "perms": "rimd"
+    }
+   ],
+   "eventCount": 494
+  },
+  "CU231": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.finance.generalledger.posting.gen.-jnl.-post",
+   "id": 231,
+   "name": "Gen. Jnl.-Post",
+   "namespace": "Microsoft.Finance.GeneralLedger.Posting",
+   "description": "Handles posting of individual general journal lines with integrated validation and job queue support. Provides core posting functionality with error handling, preview capabilities, and extensibility events.",
+   "permissions": [],
+   "eventCount": 9
+  },
+  "CU13": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.finance.generalledger.posting.gen.-jnl.-post-batch",
+   "id": 13,
+   "name": "Gen. Jnl.-Post Batch",
+   "namespace": "Microsoft.Finance.GeneralLedger.Posting",
+   "description": "Core posting engine for general journal batches with comprehensive validation and posting functionality. Handles journal line processing, balance validation, recurring journals, allocations, and intercompany transactions.",
+   "permissions": [
+    {
+     "table": "Gen. Journal Batch",
+     "perms": "rimd"
+    },
+    {
+     "table": "Gen. Journal Line",
+     "perms": "rimd"
+    }
+   ],
+   "eventCount": 81
+  },
+  "CU11": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.finance.generalledger.journal.gen.-jnl.-check-line",
+   "id": 11,
+   "name": "Gen. Jnl.-Check Line",
+   "namespace": "Microsoft.Finance.GeneralLedger.Journal",
+   "description": "Provides comprehensive validation and checking functionality for general journal lines before posting. Performs critical business logic validation including account validation, dimension checking, and posting setup verification.",
+   "permissions": [],
+   "eventCount": 34
+  },
+  "SalesShptHeader": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.history.sales-shipment-header",
+   "id": 110,
+   "name": "Sales Shipment Header",
+   "namespace": "Microsoft.Sales.History",
+   "description": "Stores header information for posted sales shipments including shipping details and customer information.",
+   "permissions": [],
+   "eventCount": 8
+  },
+  "SalesShptLine": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.history.sales-shipment-line",
+   "id": 111,
+   "name": "Sales Shipment Line",
+   "namespace": "Microsoft.Sales.History",
+   "description": "Stores line-level details for posted sales shipments including items, quantities, and tracking information.",
+   "permissions": [
+    {
+     "table": "Item Ledger Entry",
+     "perms": "r"
+    },
+    {
+     "table": "Value Entry",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 21
+  },
+  "SalesInvHeader": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.history.sales-invoice-header",
+   "id": 112,
+   "name": "Sales Invoice Header",
+   "namespace": "Microsoft.Sales.History",
+   "description": "Stores header information for posted sales invoices including customer details, amounts, and payment terms.",
+   "permissions": [],
+   "eventCount": 15
+  },
+  "SalesInvLine": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.history.sales-invoice-line",
+   "id": 113,
+   "name": "Sales Invoice Line",
+   "namespace": "Microsoft.Sales.History",
+   "description": "Stores line-level details for posted sales invoices including items, quantities, prices, and amounts.",
+   "permissions": [
+    {
+     "table": "Item Ledger Entry",
+     "perms": "r"
+    },
+    {
+     "table": "Value Entry",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 9
+  },
+  "SalesCrMemoHeader": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.history.sales-cr.memo-header",
+   "id": 114,
+   "name": "Sales Cr.Memo Header",
+   "namespace": "Microsoft.Sales.History",
+   "description": "Stores header information for posted sales credit memos including customer details and credited amounts.",
+   "permissions": [],
+   "eventCount": 9
+  },
+  "SalesCrMemoLine": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.history.sales-cr.memo-line",
+   "id": 115,
+   "name": "Sales Cr.Memo Line",
+   "namespace": "Microsoft.Sales.History",
+   "description": "Stores line-level details for posted sales credit memos including credited items, quantities, and amounts.",
+   "permissions": [
+    {
+     "table": "Item Ledger Entry",
+     "perms": "r"
+    },
+    {
+     "table": "Value Entry",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 6
+  },
+  "ReturnRcptHeader": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.history.return-receipt-header",
+   "id": 6660,
+   "name": "Return Receipt Header",
+   "namespace": "Microsoft.Sales.History",
+   "description": "Stores header information for posted sales return receipts documenting received returned goods from customers.",
+   "permissions": [],
+   "eventCount": 5
+  },
+  "ReturnRcptLine": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.history.return-receipt-line",
+   "id": 6661,
+   "name": "Return Receipt Line",
+   "namespace": "Microsoft.Sales.History",
+   "description": "Stores line-level details for posted sales return receipts including returned items and quantities.",
+   "permissions": [
+    {
+     "table": "Item Ledger Entry",
+     "perms": "r"
+    },
+    {
+     "table": "Value Entry",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 18
+  },
+  "PurchRcptHeader": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.purch.-rcpt.-header",
+   "id": 120,
+   "name": "Purch. Rcpt. Header",
+   "namespace": "Microsoft.Purchases.History",
+   "description": "Specifies the name of the vendor who delivered the items.",
+   "permissions": [],
+   "eventCount": 3
+  },
+  "PurchRcptLine": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.purch.-rcpt.-line",
+   "id": 121,
+   "name": "Purch. Rcpt. Line",
+   "namespace": "Microsoft.Purchases.History",
+   "description": "Specifies the name of the vendor who delivered the items.",
+   "permissions": [
+    {
+     "table": "Item Ledger Entry",
+     "perms": "r"
+    },
+    {
+     "table": "Value Entry",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 22
+  },
+  "PurchInvHeader": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.purch.-inv.-header",
+   "id": 122,
+   "name": "Purch. Inv. Header",
+   "namespace": "Microsoft.Purchases.History",
+   "description": "Specifies the identifier of the vendor that you bought the items from.",
+   "permissions": [],
+   "eventCount": 6
+  },
+  "PurchInvLine": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.purch.-inv.-line",
+   "id": 123,
+   "name": "Purch. Inv. Line",
+   "namespace": "Microsoft.Purchases.History",
+   "description": "Specifies the name of the vendor who delivered the items.",
+   "permissions": [
+    {
+     "table": "Item Ledger Entry",
+     "perms": "r"
+    },
+    {
+     "table": "Value Entry",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 10
+  },
+  "ILE": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.ledger.item-ledger-entry",
+   "id": 32,
+   "name": "Item Ledger Entry",
+   "namespace": "Microsoft.Inventory.Ledger",
+   "description": "Specifies the number of the entry, as assigned from the specified number series when the entry was created.",
+   "permissions": [
+    {
+     "table": "Item Ledger Entry",
+     "perms": "rimd"
+    }
+   ],
+   "eventCount": 24
+  },
+  "ValueEntry": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.ledger.value-entry",
+   "id": 5802,
+   "name": "Value Entry",
+   "namespace": "Microsoft.Inventory.Ledger",
+   "description": "Specifies the number of the entry, as assigned from the specified number series when the entry was created.",
+   "permissions": [
+    {
+     "table": "Value Entry",
+     "perms": "ri"
+    }
+   ],
+   "eventCount": 8
+  },
+  "ItemAppEntry": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.ledger.item-application-entry",
+   "id": 339,
+   "name": "Item Application Entry",
+   "namespace": "Microsoft.Inventory.Ledger",
+   "description": "Specifies the number of the entry, as assigned from the specified number series when the entry was created.",
+   "permissions": [
+    {
+     "table": "Item Application Entry",
+     "perms": "rim"
+    },
+    {
+     "table": "Item Application Entry History",
+     "perms": "ri"
+    }
+   ],
+   "eventCount": 7
+  },
+  "ItemReg": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.ledger.item-register",
+   "id": 46,
+   "name": "Item Register",
+   "namespace": "Microsoft.Inventory.Ledger",
+   "description": "Specifies the number of the involved entry or record, according to the specified number series.",
+   "permissions": [
+    {
+     "table": "Item Register",
+     "perms": "ri"
+    }
+   ],
+   "eventCount": 0
+  },
+  "GLItemRel": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.ledger.g-l---item-ledger-relation",
+   "id": 5823,
+   "name": "G/L - Item Ledger Relation",
+   "namespace": "Microsoft.Inventory.Ledger",
+   "description": "Specifies the number of the general ledger entry where cost from the associated value entry number in this record is posted.",
+   "permissions": [],
+   "eventCount": 0
+  },
+  "GLEntry": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.ledger.g-l-entry",
+   "id": 17,
+   "name": "G/L Entry",
+   "namespace": "Microsoft.Finance.GeneralLedger.Ledger",
+   "description": "Stores all general ledger transactions with complete audit trail and dimensional analysis capabilities. Central table for financial reporting, analysis, and regulatory compliance with integrated VAT and tax tracking.",
+   "permissions": [],
+   "eventCount": 8
+  },
+  "VATEntry": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.vat.ledger.vat-entry",
+   "id": 254,
+   "name": "VAT Entry",
+   "namespace": "Microsoft.Finance.VAT.Ledger",
+   "description": "Central ledger table for recording VAT transactions with comprehensive support for multiple VAT calculation methods. Stores detailed VAT information including unrealized VAT, non-deductible VAT, and multi-currency processing for audit and reporting.",
+   "permissions": [
+    {
+     "table": "Sales Invoice Header",
+     "perms": "rm"
+    },
+    {
+     "table": "Sales Cr.Memo Header",
+     "perms": "rm"
+    },
+    {
+     "table": "Issued Reminder Header",
+     "perms": "rm"
+    },
+    {
+     "table": "Issued Fin. Charge Memo Header",
+     "perms": "rm"
+    },
+    {
+     "table": "Purch. Inv. Header",
+     "perms": "rm"
+    },
+    {
+     "table": "Purch. Cr. Memo Hdr.",
+     "perms": "rm"
+    },
+    {
+     "table": "G/L Entry",
+     "perms": "rm"
+    }
+   ],
+   "eventCount": 4
+  },
+  "CLE": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.receivables.cust.-ledger-entry",
+   "id": 21,
+   "name": "Cust. Ledger Entry",
+   "namespace": "Microsoft.Sales.Receivables",
+   "description": "Stores customer ledger entries representing all financial transactions posted to customer accounts, including invoices, payments, credit memos, and finance charges.",
+   "permissions": [],
+   "eventCount": 20
+  },
+  "DCLE": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.receivables.detailed-cust.-ledg.-entry",
+   "id": 379,
+   "name": "Detailed Cust. Ledg. Entry",
+   "namespace": "Microsoft.Sales.Receivables",
+   "description": "Stores detailed sub-ledger entries for customer transactions, including payment applications, currency adjustments, payment tolerances, and discounts.",
+   "permissions": [
+    {
+     "table": "Detailed Cust. Ledg. Entry",
+     "perms": "m"
+    }
+   ],
+   "eventCount": 3
+  },
+  "VLE": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.payables.vendor-ledger-entry",
+   "id": 25,
+   "name": "Vendor Ledger Entry",
+   "namespace": "Microsoft.Purchases.Payables",
+   "description": "Specifies the number of the entry, as assigned from the specified number series when the entry was created.",
+   "permissions": [],
+   "eventCount": 16
+  },
+  "DVLE": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.payables.detailed-vendor-ledg.-entry",
+   "id": 380,
+   "name": "Detailed Vendor Ledg. Entry",
+   "namespace": "Microsoft.Purchases.Payables",
+   "description": "Specifies the number of the entry, as assigned from the specified number series when the entry was created.",
+   "permissions": [
+    {
+     "table": "Detailed Vendor Ledg. Entry",
+     "perms": "m"
+    }
+   ],
+   "eventCount": 3
+  },
+  "BankLedgerEntry": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.bank.ledger.bank-account-ledger-entry",
+   "id": 271,
+   "name": "Bank Account Ledger Entry",
+   "namespace": "Microsoft.Bank.Ledger",
+   "description": "Stores posted bank account transactions with full audit trail and reconciliation support. Each entry represents a single bank account transaction with complete financial, dimensional, and reconciliation information for tracking bank movements and statement matching.",
+   "permissions": [],
+   "eventCount": 3
+  },
+  "GLReg": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.ledger.g-l-register",
+   "id": 45,
+   "name": "G/L Register",
+   "namespace": "Microsoft.Finance.GeneralLedger.Ledger",
+   "description": "Stores register information for G/L entry posting batches with audit trail and navigation capabilities. Provides sequential numbering and date tracking for all G/L entry transactions.",
+   "permissions": [
+    {
+     "table": "G/L Register",
+     "perms": "rimd"
+    }
+   ],
+   "eventCount": 1
+  }
+ }
+}

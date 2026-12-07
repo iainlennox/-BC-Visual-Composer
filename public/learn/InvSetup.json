@@ -1,0 +1,1 @@
+{"key": "InvSetup", "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.setup.inventory-setup", "events": [{"name": "OnGetComponentsAtLocation", "description": "", "signature": "[IntegrationEvent(False,False)]\nlocal procedure OnGetComponentsAtLocation(var LocationCode: Code[10])", "type": "Integration"}]}
