@@ -1,4 +1,5 @@
 import type { Process } from '../../../model';
+import { DOC_LANES } from './common';
 
 // Scenario: purchase order, one item line, posted Receive & Invoice.
 // 25% VAT, Automatic Cost Posting = Yes. Amounts are illustrative sample data.
@@ -10,7 +11,7 @@ export const purchPost: Process = {
   group: 'Orders',
   summary: 'Post → Receive and Invoice on a purchase order: posted receipt and invoice, a positive item ledger entry, and the vendor, VAT and G/L entries.',
   scenario: 'Order 106010 from vendor 20000, 5 × Desk (1000) @ 600, Vendor Invoice No. INV-4471. VAT 25%, Automatic Cost Posting on.',
-  lanes: ['Setup & Master Data', 'Open Document', 'Posting Logic', 'Posted Docs & Item Ledgers', 'Financial Ledgers'],
+  lanes: DOC_LANES,
   layout: [
     { obj: 'PurchSetup', lane: 0, row: 0 },
     { obj: 'GLSetup', lane: 0, row: 1 },

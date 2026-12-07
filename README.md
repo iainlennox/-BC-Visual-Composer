@@ -3,7 +3,7 @@
 **See what Microsoft Dynamics 365 Business Central actually does when you press Post.**
 
 BC Visual Composer is an interactive, visual explorer for Business Central processes. Pick a process such as
-*Post Sales Order* or *Post Cash Receipt Journal* and you get a diagram of every table, codeunit and page involved.
+*Post Sales Order*, *Post Item Charge (Freight)* or *Post Payment Journal* and you get a diagram of every table, codeunit and page involved.
 Then you step through it, or press play, and watch the posting happen:
 
 - **Which objects run, in order.** Sales-Post → Sales Post Invoice → Gen. Jnl.-Post Line, and so on, with animated arrows.
@@ -28,10 +28,12 @@ namespace and app, the tables a codeunit is declared to read/insert/modify/delet
 
 ### Processes so far
 
+20 processes and 168 steps, covering 96 BC objects and 110 event references, all verified on Microsoft Learn.
+
 | Area | Processes |
 |---|---|
 | **Sales** | Post Sales Order (Ship & Invoice), Ship only, Invoice a Shipped Order, Prepayment Invoice, Sales Invoice, Credit Memo, Return Order, Cash Receipt Journal (applied), Apply Posted Customer Entries |
-| **Purchase** | Post Purchase Order (Receive & Invoice). More coming next. |
+| **Purchase** | Post Purchase Order (Receive & Invoice), Receive only, Invoice a Received Order, Prepayment Invoice, Purchase Invoice, Credit Memo, Return Order, Item Charge (Freight), Payment Journal (applied), Apply Posted Vendor Entries |
 | **Finance** | Post Purchase Journal |
 
 The data is static today (a modelled scenario with sample records). A live mode that reads a real BC sandbox is on the roadmap.
@@ -57,7 +59,7 @@ Keys: `←` `→` step, `Space` play/pause, `Esc` closes the detail panel. The U
 | `src/model.ts` | Types: `Process`, `Step`, `Touch` (object + op R/I/M/D/C), `Flow` (edge), `RecordSample` |
 | `src/data/catalog.ts` | Shared catalog of BC objects (table/codeunit ID, name, category, description, key fields) |
 | `src/data/processes/<area>/*.ts` | One file per process: lane layout + ordered steps |
-| `src/data/processes/sales/common.ts` | Shared lanes and sample G/L accounts so scenarios stay consistent |
+| `src/data/processes/{sales,purchase}/common.ts` | Shared lanes and sample G/L accounts so scenarios stay consistent (and reference each other) |
 | `src/data/validate.ts` | Data checks (also logged to the browser console in dev) |
 | `src/state.ts` | Works out node and edge state (future / active / done) for the current step |
 | `src/components/` | React Flow canvas, step panel, process list, object detail drawer |
@@ -93,8 +95,9 @@ built from how Base Application posting works. The declared permissions on each 
 
 ## Roadmap
 
-- **Sales:** done (orders: ship / invoice / both / prepayment; invoice; credit memo; return order; cash receipt; apply entries).
-- **Purchase (next):** receive only, invoice received, prepayment, invoice, credit memo, return order, item charges, payment journal, apply vendor entries.
+- **Sales:** done.
+- **Purchase:** done (incl. item charges / landed cost and the payment journal).
+- **Next:** general journal, reverse a transaction, item journal, adjust cost, transfer orders.
 - **Later:** general journal, reversal, item journal, adjust cost, transfers.
 - **Live sandbox mode:** add a `DataSource` interface with `static` and `live` implementations. Live mode would:
   - authenticate with Entra ID (MSAL, device code or SPA) against a BC sandbox;

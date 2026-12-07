@@ -2,7 +2,7 @@
 
 Generated 2026-12-07 from <https://learn.microsoft.com/en-us/dynamics365/business-central/application/> by `scripts/learn_sync.py`.
 
-**81 objects, 54 event references, 0 problems.**
+**96 objects, 110 event references, 0 problems.**
 
 ## Objects
 
@@ -28,6 +28,8 @@ Generated 2026-12-07 from <https://learn.microsoft.com/en-us/dynamics365/busines
 | GLAccount | table | 15 | [G/L Account](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.account.g-l-account) | base-application | ✅ |
 | BankAccount | table | 270 | [Bank Account](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.bank.bankaccount.bank-account) | base-application | ✅ |
 | PageApplyCustEntries | page | 232 | [Apply Customer Entries](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/page/microsoft.sales.receivables.apply-customer-entries) | base-application | ✅ |
+| PageApplyVendEntries | page | 233 | [Apply Vendor Entries](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/page/microsoft.purchases.payables.apply-vendor-entries) | base-application | ✅ |
+| ItemCharge | table | 5800 | [Item Charge](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.item.item-charge) | base-application | ✅ |
 | SalesHeader | table | 36 | [Sales Header](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.document.sales-header) | base-application | ✅ |
 | SalesLine | table | 37 | [Sales Line](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.document.sales-line) | base-application | ✅ |
 | SalesHeaderArchive | table | 5107 | [Sales Header Archive](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.archive.sales-header-archive) | base-application | ✅ |
@@ -37,6 +39,7 @@ Generated 2026-12-07 from <https://learn.microsoft.com/en-us/dynamics365/busines
 | GenJnlBatch | table | 232 | [Gen. Journal Batch](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.journal.gen.-journal-batch) | base-application | ✅ |
 | GenJnlLine | table | 81 | [Gen. Journal Line](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.journal.gen.-journal-line) | base-application | ✅ |
 | InvPostingBuffer | table | 55 | [Invoice Posting Buffer](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.receivablespayables.invoice-posting-buffer) | base-application | ✅ |
+| ItemChargeAssgntPurch | table | 5805 | [Item Charge Assignment (Purch)](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.document.item-charge-assignment-(purch)) | base-application | ✅ |
 | PostedGenJnlLine | table | 181 | [Posted Gen. Journal Line](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.finance.generalledger.journal.posted-gen.-journal-line) | base-application | ✅ |
 | CU81 | codeunit | 81 | [Sales-Post (Yes/No)](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.posting.sales-post-(yes-no)) | base-application | ✅ |
 | CU80 | codeunit | 80 | [Sales-Post](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.posting.sales-post) | base-application | ✅ |
@@ -58,6 +61,14 @@ Generated 2026-12-07 from <https://learn.microsoft.com/en-us/dynamics365/busines
 | CU1303 | codeunit | 1303 | [Correct Posted Sales Invoice](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.history.correct-posted-sales-invoice) | base-application | ✅ |
 | CU82 | codeunit | 82 | [Sales-Post + Print](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.posting.sales-post-+-print) | base-application | ✅ |
 | CU88 | codeunit | 88 | [Sales Post via Job Queue](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.sales.posting.sales-post-via-job-queue) | base-application | ✅ |
+| CU445 | codeunit | 445 | [Purch.-Post Prepmt. (Yes/No)](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.posting.purch.-post-prepmt.-(yes-no)) | base-application | ✅ |
+| CU444 | codeunit | 444 | [Purchase-Post Prepayments](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.posting.purchase-post-prepayments) | base-application | ✅ |
+| CU5805 | codeunit | 5805 | [Item Charge Assgnt. (Purch.)](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.document.item-charge-assgnt.-(purch.)) | base-application | ✅ |
+| CU227 | codeunit | 227 | [VendEntry-Apply Posted Entries](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.payables.vendentry-apply-posted-entries) | base-application | ✅ |
+| CU1313 | codeunit | 1313 | [Correct Posted Purch. Invoice](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.history.correct-posted-purch.-invoice) | base-application | ✅ |
+| CU92 | codeunit | 92 | [Purch.-Post + Print](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.posting.purch.-post-+-print) | base-application | ✅ |
+| CU98 | codeunit | 98 | [Purchase Post via Job Queue](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.posting.purchase-post-via-job-queue) | base-application | ✅ |
+| Rep393 | report | 393 | [Suggest Vendor Payments](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/report/microsoft.purchases.payables.suggest-vendor-payments) | base-application | ✅ |
 | CU22 | codeunit | 22 | [Item Jnl.-Post Line](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.inventory.posting.item-jnl.-post-line) | base-application | ✅ |
 | CU5802 | codeunit | 5802 | [Inventory Posting To G/L](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.inventory.costing.inventory-posting-to-g-l) | base-application | ✅ |
 | CU12 | codeunit | 12 | [Gen. Jnl.-Post Line](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.finance.generalledger.posting.gen.-jnl.-post-line) | base-application | ✅ |
@@ -72,6 +83,10 @@ Generated 2026-12-07 from <https://learn.microsoft.com/en-us/dynamics365/busines
 | SalesCrMemoLine | table | 115 | [Sales Cr.Memo Line](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.history.sales-cr.memo-line) | base-application | ✅ |
 | ReturnRcptHeader | table | 6660 | [Return Receipt Header](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.history.return-receipt-header) | base-application | ✅ |
 | ReturnRcptLine | table | 6661 | [Return Receipt Line](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.history.return-receipt-line) | base-application | ✅ |
+| PurchCrMemoHeader | table | 124 | [Purch. Cr. Memo Hdr.](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.purch.-cr.-memo-hdr.) | base-application | ✅ |
+| PurchCrMemoLine | table | 125 | [Purch. Cr. Memo Line](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.purch.-cr.-memo-line) | base-application | ✅ |
+| ReturnShptHeader | table | 6650 | [Return Shipment Header](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.return-shipment-header) | base-application | ✅ |
+| ReturnShptLine | table | 6651 | [Return Shipment Line](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.return-shipment-line) | base-application | ✅ |
 | PurchRcptHeader | table | 120 | [Purch. Rcpt. Header](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.purch.-rcpt.-header) | base-application | ✅ |
 | PurchRcptLine | table | 121 | [Purch. Rcpt. Line](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.purch.-rcpt.-line) | base-application | ✅ |
 | PurchInvHeader | table | 122 | [Purch. Inv. Header](https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.purch.-inv.-header) | base-application | ✅ |
@@ -135,6 +150,11 @@ Generated 2026-12-07 from <https://learn.microsoft.com/en-us/dynamics365/busines
 | sales-cash-receipt-post | 2 | `Codeunit 13 "Gen. Jnl.-Post Batch": OnBeforeCode` | ✅ |
 | sales-cash-receipt-post | 4 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforePostGenJnlLine` | ✅ |
 | sales-cash-receipt-post | 4 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeCustLedgEntryInsert` | ✅ |
+| sales-cash-receipt-post | 5 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeApplyCustLedgEntry` | ✅ |
+| sales-cash-receipt-post | 7 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeInitBankAccLedgEntry` | ✅ |
+| sales-apply-entries | 3 | `Codeunit 226 "CustEntry-Apply Posted Entries": OnBeforePostApplyCustLedgEntry` | ✅ |
+| sales-apply-entries | 4 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeCustPostApplyCustLedgEntry` | ✅ |
+| sales-apply-entries | 4 | `Codeunit 226 "CustEntry-Apply Posted Entries": OnAfterPostApplyCustLedgEntry` | ✅ |
 | purch-order-post | 2 | `Codeunit 91 "Purch.-Post (Yes/No)": OnBeforeConfirmPost` | ✅ |
 | purch-order-post | 3 | `Codeunit 90 "Purch.-Post": OnBeforePostPurchaseDoc` | ✅ |
 | purch-order-post | 5 | `Codeunit 90 "Purch.-Post": OnBeforePurchRcptHeaderInsert` | ✅ |
@@ -144,6 +164,57 @@ Generated 2026-12-07 from <https://learn.microsoft.com/en-us/dynamics365/busines
 | purch-order-post | 9 | `Codeunit 826 "Purch. Post Invoice Events": OnPostLinesOnBeforeGenJnlLinePost` | ✅ |
 | purch-order-post | 9 | `Codeunit 826 "Purch. Post Invoice Events": OnPostLedgerEntryOnBeforeGenJnlPostLine` | ✅ |
 | purch-order-post | 10 | `Codeunit 90 "Purch.-Post": OnAfterPostPurchaseDoc` | ✅ |
+| purch-order-receive | 2 | `Codeunit 91 "Purch.-Post (Yes/No)": OnBeforeConfirmPost` | ✅ |
+| purch-order-receive | 3 | `Codeunit 90 "Purch.-Post": OnBeforePostPurchaseDoc` | ✅ |
+| purch-order-receive | 5 | `Codeunit 90 "Purch.-Post": OnBeforePurchRcptHeaderInsert` | ✅ |
+| purch-order-receive | 5 | `Codeunit 90 "Purch.-Post": OnBeforePurchRcptLineInsert` | ✅ |
+| purch-order-receive | 6 | `Codeunit 22 "Item Jnl.-Post Line": OnBeforeInsertItemLedgEntry` | ✅ |
+| purch-order-receive | 8 | `Codeunit 90 "Purch.-Post": OnAfterPostPurchaseDoc` | ✅ |
+| purch-order-invoice | 3 | `Codeunit 90 "Purch.-Post": OnBeforePostPurchaseDoc` | ✅ |
+| purch-order-invoice | 4 | `Codeunit 90 "Purch.-Post": OnBeforePurchInvHeaderInsert` | ✅ |
+| purch-order-invoice | 4 | `Codeunit 90 "Purch.-Post": OnBeforePurchInvLineInsert` | ✅ |
+| purch-order-invoice | 7 | `Codeunit 826 "Purch. Post Invoice Events": OnPostLinesOnBeforeGenJnlLinePost` | ✅ |
+| purch-order-invoice | 7 | `Codeunit 826 "Purch. Post Invoice Events": OnPostLedgerEntryOnBeforeGenJnlPostLine` | ✅ |
+| purch-order-invoice | 7 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeVendLedgEntryInsert` | ✅ |
+| purch-order-invoice | 8 | `Codeunit 90 "Purch.-Post": OnAfterPostPurchaseDoc` | ✅ |
+| purch-prepayment-invoice | 2 | `Codeunit 444 "Purchase-Post Prepayments": OnBeforePostPrepayments` | ✅ |
+| purch-prepayment-invoice | 4 | `Codeunit 444 "Purchase-Post Prepayments": OnBeforePurchInvHeaderInsert` | ✅ |
+| purch-prepayment-invoice | 5 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeVendLedgEntryInsert` | ✅ |
+| purch-prepayment-invoice | 6 | `Codeunit 444 "Purchase-Post Prepayments": OnAfterPostPrepayments` | ✅ |
+| purch-invoice-post | 3 | `Codeunit 90 "Purch.-Post": OnBeforePostPurchaseDoc` | ✅ |
+| purch-invoice-post | 7 | `Codeunit 90 "Purch.-Post": OnBeforePurchInvHeaderInsert` | ✅ |
+| purch-invoice-post | 8 | `Codeunit 826 "Purch. Post Invoice Events": OnPostLinesOnBeforeGenJnlLinePost` | ✅ |
+| purch-invoice-post | 8 | `Codeunit 826 "Purch. Post Invoice Events": OnAfterGetPurchAccount` | ✅ |
+| purch-invoice-post | 8 | `Codeunit 826 "Purch. Post Invoice Events": OnPostLedgerEntryOnBeforeGenJnlPostLine` | ✅ |
+| purch-invoice-post | 9 | `Codeunit 90 "Purch.-Post": OnAfterPostPurchaseDoc` | ✅ |
+| purch-credit-memo-post | 3 | `Codeunit 90 "Purch.-Post": OnBeforePostPurchaseDoc` | ✅ |
+| purch-credit-memo-post | 4 | `Codeunit 90 "Purch.-Post": OnBeforeReturnShptHeaderInsert` | ✅ |
+| purch-credit-memo-post | 7 | `Codeunit 90 "Purch.-Post": OnBeforePurchCrMemoHeaderInsert` | ✅ |
+| purch-credit-memo-post | 7 | `Codeunit 90 "Purch.-Post": OnBeforePurchCrMemoLineInsert` | ✅ |
+| purch-credit-memo-post | 8 | `Codeunit 826 "Purch. Post Invoice Events": OnPostLedgerEntryOnBeforeGenJnlPostLine` | ✅ |
+| purch-credit-memo-post | 8 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeVendLedgEntryInsert` | ✅ |
+| purch-credit-memo-post | 8 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeApplyVendLedgEntry` | ✅ |
+| purch-credit-memo-post | 9 | `Codeunit 90 "Purch.-Post": OnAfterPostPurchaseDoc` | ✅ |
+| purch-return-order-post | 3 | `Codeunit 90 "Purch.-Post": OnBeforePostPurchaseDoc` | ✅ |
+| purch-return-order-post | 4 | `Codeunit 90 "Purch.-Post": OnBeforeReturnShptHeaderInsert` | ✅ |
+| purch-return-order-post | 7 | `Codeunit 90 "Purch.-Post": OnBeforePurchCrMemoHeaderInsert` | ✅ |
+| purch-return-order-post | 8 | `Codeunit 826 "Purch. Post Invoice Events": OnPostLedgerEntryOnBeforeGenJnlPostLine` | ✅ |
+| purch-return-order-post | 9 | `Codeunit 90 "Purch.-Post": OnAfterPostPurchaseDoc` | ✅ |
+| purch-item-charge | 4 | `Codeunit 90 "Purch.-Post": OnBeforePostPurchaseDoc` | ✅ |
+| purch-item-charge | 4 | `Codeunit 90 "Purch.-Post": OnBeforeTestPurchLineItemCharge` | ✅ |
+| purch-item-charge | 5 | `Codeunit 90 "Purch.-Post": OnBeforePurchInvHeaderInsert` | ✅ |
+| purch-item-charge | 6 | `Codeunit 90 "Purch.-Post": OnBeforePostItemJnlLineItemCharges` | ✅ |
+| purch-item-charge | 6 | `Codeunit 90 "Purch.-Post": OnAfterPostItemJnlLineItemCharges` | ✅ |
+| purch-item-charge | 8 | `Codeunit 826 "Purch. Post Invoice Events": OnPostLinesOnBeforeGenJnlLinePost` | ✅ |
+| purch-item-charge | 9 | `Codeunit 90 "Purch.-Post": OnAfterPostPurchaseDoc` | ✅ |
+| purch-payment-journal-post | 2 | `Codeunit 13 "Gen. Jnl.-Post Batch": OnBeforeCode` | ✅ |
+| purch-payment-journal-post | 4 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforePostGenJnlLine` | ✅ |
+| purch-payment-journal-post | 4 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeVendLedgEntryInsert` | ✅ |
+| purch-payment-journal-post | 5 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeApplyVendLedgEntry` | ✅ |
+| purch-payment-journal-post | 7 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeInitBankAccLedgEntry` | ✅ |
+| purch-apply-entries | 3 | `Codeunit 227 "VendEntry-Apply Posted Entries": OnBeforePostApplyVendLedgEntry` | ✅ |
+| purch-apply-entries | 4 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeVendPostApplyVendLedgEntry` | ✅ |
+| purch-apply-entries | 4 | `Codeunit 227 "VendEntry-Apply Posted Entries": OnAfterPostApplyVendLedgEntry` | ✅ |
 | purch-journal-post | 2 | `Codeunit 13 "Gen. Jnl.-Post Batch": OnBeforeCode` | ✅ |
 | purch-journal-post | 5 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforePostGenJnlLine` | ✅ |
 | purch-journal-post | 5 | `Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeVendLedgEntryInsert` | ✅ |

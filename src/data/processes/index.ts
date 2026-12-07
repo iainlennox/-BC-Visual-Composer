@@ -9,6 +9,15 @@ import { salesReturnOrder } from './sales/returnOrder';
 import { salesCashReceipt } from './sales/cashReceipt';
 import { salesApplyEntries } from './sales/applyEntries';
 import { purchPost } from './purchase/orderReceiveInvoice';
+import { purchOrderReceive } from './purchase/orderReceive';
+import { purchOrderInvoice } from './purchase/orderInvoice';
+import { purchPrepayment } from './purchase/prepayment';
+import { purchInvoice } from './purchase/invoice';
+import { purchCreditMemo } from './purchase/creditMemo';
+import { purchReturnOrder } from './purchase/returnOrder';
+import { purchItemCharge } from './purchase/itemCharge';
+import { purchPaymentJournal } from './purchase/paymentJournal';
+import { purchApplyEntries } from './purchase/applyEntries';
 import { purchJnlPost } from './finance/purchJournal';
 import { validateProcesses } from '../validate';
 
@@ -25,21 +34,21 @@ export const PROCESSES: Process[] = [
   salesApplyEntries,
   // Purchase
   purchPost,
+  purchOrderReceive,
+  purchOrderInvoice,
+  purchPrepayment,
+  purchInvoice,
+  purchCreditMemo,
+  purchReturnOrder,
+  purchItemCharge,
+  purchPaymentJournal,
+  purchApplyEntries,
   // Finance
   purchJnlPost,
 ];
 
 /** Shown greyed-out in the sidebar as a roadmap. Move into PROCESSES once modelled. */
 export const PLANNED: PlannedProcess[] = [
-  { name: 'Post Purchase Order (Receive only)', area: 'Purchase', group: 'Orders' },
-  { name: 'Invoice a Received Order', area: 'Purchase', group: 'Orders' },
-  { name: 'Post Purchase Prepayment Invoice', area: 'Purchase', group: 'Orders' },
-  { name: 'Post Purchase Invoice', area: 'Purchase', group: 'Invoices & Credits' },
-  { name: 'Post Purchase Credit Memo', area: 'Purchase', group: 'Invoices & Credits' },
-  { name: 'Post Purchase Return Order', area: 'Purchase', group: 'Invoices & Credits' },
-  { name: 'Post Item Charge (Freight)', area: 'Purchase', group: 'Invoices & Credits' },
-  { name: 'Post Payment Journal', area: 'Purchase', group: 'Vendor Payments' },
-  { name: 'Apply Posted Vendor Entries', area: 'Purchase', group: 'Vendor Payments' },
   { name: 'Post General Journal', area: 'Finance', group: 'Journals' },
   { name: 'Reverse a Transaction', area: 'Finance', group: 'Corrections' },
   { name: 'Post Item Journal', area: 'Inventory', group: 'Journals' },

@@ -79,6 +79,7 @@ export const salesApplyEntries: Process = {
         { from: 'PageApplyCustEntries', to: 'CU226', label: 'Post Application' },
         { from: 'CU226', to: 'CU12', label: 'Gen. Jnl. Line' },
       ],
+      events: ['Codeunit 226 "CustEntry-Apply Posted Entries": OnBeforePostApplyCustLedgEntry'],
     },
     {
       title: 'Create application detailed entries',
@@ -93,6 +94,7 @@ export const salesApplyEntries: Process = {
         { from: 'CU12', to: 'DCLE' },
         { from: 'CU12', to: 'CLE' },
       ],
+      events: ['Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeCustPostApplyCustLedgEntry', 'Codeunit 226 "CustEntry-Apply Posted Entries": OnAfterPostApplyCustLedgEntry'],
       records: [
         {
           obj: 'DCLE',

@@ -1,0 +1,241 @@
+import type { Process } from '../../../model';
+import { DOC_LANES, GL } from './common';
+
+// Scenario: purchase return order, Ship & Invoice, credit left open on the vendor.
+
+export const purchReturnOrder: Process = {
+  id: 'purch-return-order-post',
+  name: 'Post Purchase Return Order (Ship & Credit)',
+  area: 'Purchase',
+  group: 'Invoices & Credits',
+  summary:
+    'The order-style way to send goods back to a vendor. You can ship them now and post the credit when the vendor\'s credit memo arrives. A Return Shipment is always created.',
+  scenario: 'Return Order 109001 to vendor 20000: 2 × Guest Chair @ 120, Return Reason DAMAGED, Appl.-to Item Entry 3360, Vendor Cr. Memo No. RMA-882. Post → Ship and Invoice. Credit left unapplied.',
+  lanes: DOC_LANES,
+  layout: [
+    { obj: 'PurchSetup', lane: 0, row: 0 },
+    { obj: 'GLSetup', lane: 0, row: 1 },
+    { obj: 'Vendor', lane: 0, row: 2 },
+    { obj: 'NoSeriesLine', lane: 0, row: 3.3 },
+    { obj: 'ReturnReason', lane: 0, row: 4.6 },
+    { obj: 'Item', lane: 0, row: 5.6 },
+    { obj: 'InvPostingSetup', lane: 0, row: 6.6 },
+    { obj: 'GenPostingSetup', lane: 0, row: 7.8 },
+    { obj: 'VATPostingSetup', lane: 0, row: 8.8 },
+    { obj: 'VendPostingGroup', lane: 0, row: 9.8 },
+
+    { obj: 'PurchHeader', lane: 1, row: 0.5 },
+    { obj: 'PurchLine', lane: 1, row: 1.5 },
+    { obj: 'PurchHeaderArchive', lane: 1, row: 4.6 },
+    { obj: 'InvPostingBuffer', lane: 1, row: 8.1 },
+
+    { obj: 'CU91', lane: 2, row: 0 },
+    { obj: 'CU90', lane: 2, row: 1.4 },
+    { obj: 'NoSeriesCU', lane: 2, row: 2.6 },
+    { obj: 'CU415', lane: 2, row: 3.6 },
+    { obj: 'CU5063', lane: 2, row: 4.6 },
+    { obj: 'CU22', lane: 2, row: 5.7 },
+    { obj: 'CU5802', lane: 2, row: 6.9 },
+    { obj: 'CU816', lane: 2, row: 8.1 },
+    { obj: 'CU12', lane: 2, row: 9.3 },
+
+    { obj: 'ReturnShptHeader', lane: 3, row: 0 },
+    { obj: 'ReturnShptLine', lane: 3, row: 1 },
+    { obj: 'PurchCrMemoHeader', lane: 3, row: 2.3 },
+    { obj: 'PurchCrMemoLine', lane: 3, row: 3.3 },
+    { obj: 'ILE', lane: 3, row: 4.6 },
+    { obj: 'ValueEntry', lane: 3, row: 5.6 },
+    { obj: 'ItemAppEntry', lane: 3, row: 6.6 },
+    { obj: 'ItemReg', lane: 3, row: 7.6 },
+
+    { obj: 'GLItemRel', lane: 4, row: 6 },
+    { obj: 'GLEntry', lane: 4, row: 7.4 },
+    { obj: 'VATEntry', lane: 4, row: 8.4 },
+    { obj: 'VLE', lane: 4, row: 9.4 },
+    { obj: 'DVLE', lane: 4, row: 10.4 },
+    { obj: 'GLReg', lane: 4, row: 11.4 },
+  ],
+  steps: [
+    {
+      title: 'Return order is ready',
+      narrative: 'A Purchase Header with Document Type = Return Order. Return Qty. to Ship drives the shipment. Appl.-to Item Entry points to the receipt being returned, and the Return Reason Code explains why.',
+      touches: [
+        { obj: 'PurchHeader', op: 'R' },
+        { obj: 'PurchLine', op: 'R' },
+        { obj: 'ReturnReason', op: 'R' },
+      ],
+      records: [
+        { obj: 'PurchLine', op: 'R', rows: [{ 'Line No.': 10000, 'No.': '1100', Quantity: 2, 'Return Qty. to Ship': 2, 'Direct Unit Cost': 120, 'Return Reason Code': 'DAMAGED', 'Appl.-to Item Entry': 3360 }] },
+      ],
+    },
+    {
+      title: 'User presses Post → Ship and Invoice',
+      narrative: 'Purch.-Post (Yes/No) asks Ship, Invoice or Ship and Invoice. You could ship now and invoice once the vendor\'s credit memo arrives.',
+      touches: [
+        { obj: 'CU91', op: 'C' },
+        { obj: 'PurchHeader', op: 'M', detail: 'Ship := true, Invoice := true' },
+      ],
+      flows: [
+        { from: 'PurchHeader', to: 'CU91', label: 'Post' },
+        { from: 'CU91', to: 'CU90', label: 'Ship & Invoice' },
+      ],
+    },
+    {
+      title: 'Check, number & archive',
+      condition: 'Archiving only if Archive Return Orders is enabled',
+      narrative: 'Standard checks run, including the Vendor Cr. Memo No. and exact cost reversal if mandatory. A Return Shipment No. and Posting No. are assigned, and the order is released and archived.',
+      touches: [
+        { obj: 'CU90', op: 'C' },
+        { obj: 'PurchSetup', op: 'R', detail: 'Return Shpt. Nos., Archive Return Orders' },
+        { obj: 'GLSetup', op: 'R' },
+        { obj: 'Vendor', op: 'R' },
+        { obj: 'CU415', op: 'C', detail: 'only if Status = Open' },
+        { obj: 'NoSeriesCU', op: 'C', detail: 'GetNextNo' },
+        { obj: 'NoSeriesLine', op: 'M' },
+        { obj: 'PurchHeader', op: 'M', detail: 'Return Shipment No., Posting No.' },
+        { obj: 'CU5063', op: 'C' },
+        { obj: 'PurchHeaderArchive', op: 'I' },
+      ],
+      flows: [
+        { from: 'CU90', to: 'CU415', label: 'release if open' },
+        { from: 'CU90', to: 'NoSeriesCU', label: 'next no.' },
+        { from: 'NoSeriesCU', to: 'NoSeriesLine' },
+        { from: 'CU90', to: 'CU5063', label: 'archive' },
+        { from: 'CU5063', to: 'PurchHeaderArchive' },
+      ],
+      events: ['Codeunit 90 "Purch.-Post": OnBeforePostPurchaseDoc'],
+    },
+    {
+      title: 'Create the posted return shipment',
+      narrative: 'For a return order a Return Shipment is always created. It is the purchase equivalent of a sales shipment.',
+      touches: [
+        { obj: 'ReturnShptHeader', op: 'I' },
+        { obj: 'ReturnShptLine', op: 'I' },
+      ],
+      flows: [
+        { from: 'CU90', to: 'ReturnShptHeader' },
+        { from: 'CU90', to: 'ReturnShptLine' },
+      ],
+      events: ['Codeunit 90 "Purch.-Post": OnBeforeReturnShptHeaderInsert'],
+      records: [{ obj: 'ReturnShptHeader', op: 'I', rows: [{ 'No.': '109201', 'Return Order No.': '109001', 'Buy-from Vendor No.': '20000' }] }],
+    },
+    {
+      title: 'Ship the items out',
+      narrative: 'A negative Purchase Item Ledger Entry is created and applied to receipt 3360, so the chairs leave at their original cost. The receipt\'s Remaining Quantity drops from 10 to 8.',
+      touches: [
+        { obj: 'CU22', op: 'C' },
+        { obj: 'Item', op: 'R' },
+        { obj: 'ILE', op: 'I' },
+        { obj: 'ILE', op: 'M', detail: 'receipt 3360 Remaining Quantity' },
+        { obj: 'ValueEntry', op: 'I' },
+        { obj: 'ItemAppEntry', op: 'I' },
+        { obj: 'ItemReg', op: 'I' },
+        { obj: 'ReturnShptLine', op: 'M', detail: 'Item Shpt. Entry No.' },
+      ],
+      flows: [
+        { from: 'CU90', to: 'CU22', label: 'Item Jnl. Line' },
+        { from: 'CU22', to: 'ILE' },
+        { from: 'CU22', to: 'ValueEntry' },
+        { from: 'CU22', to: 'ItemAppEntry' },
+        { from: 'CU22', to: 'ItemReg' },
+      ],
+      records: [
+        { obj: 'ILE', op: 'I', rows: [{ 'Entry No.': 3390, 'Item No.': '1100', 'Entry Type': 'Purchase', 'Document Type': 'Purchase Return Shipment', Quantity: -2, 'Applies-to Entry': 3360, 'Return Reason Code': 'DAMAGED' }] },
+        { obj: 'ValueEntry', op: 'I', rows: [{ 'Entry No.': 7900, 'Item Ledger Entry No.': 3390, 'Cost Amount (Actual)': -240, 'Purchase Amount (Actual)': -240 }] },
+      ],
+    },
+    {
+      title: 'Reverse inventory value in G/L',
+      condition: 'Automatic Cost Posting on',
+      narrative: 'Direct Cost Applied is debited and Inventory is credited.',
+      touches: [
+        { obj: 'CU5802', op: 'C' },
+        { obj: 'InvPostingSetup', op: 'R' },
+        { obj: 'GenPostingSetup', op: 'R' },
+        { obj: 'CU12', op: 'C' },
+        { obj: 'GLEntry', op: 'I' },
+        { obj: 'GLItemRel', op: 'I' },
+      ],
+      flows: [
+        { from: 'CU22', to: 'CU5802', label: 'Value Entry' },
+        { from: 'CU5802', to: 'CU12' },
+        { from: 'CU5802', to: 'GLItemRel' },
+        { from: 'CU12', to: 'GLEntry' },
+      ],
+      records: [
+        {
+          obj: 'GLEntry',
+          op: 'I',
+          rows: [
+            { 'Entry No.': 9260, ...GL.directCostApplied, 'Document No.': '109502', Amount: 240 },
+            { 'Entry No.': 9261, ...GL.inventory, 'Document No.': '109502', Amount: -240 },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Create the posted credit memo',
+      narrative: 'A Purch. Cr. Memo Hdr. is created with Return Order No. = 109001.',
+      touches: [
+        { obj: 'PurchCrMemoHeader', op: 'I' },
+        { obj: 'PurchCrMemoLine', op: 'I' },
+      ],
+      flows: [
+        { from: 'CU90', to: 'PurchCrMemoHeader' },
+        { from: 'CU90', to: 'PurchCrMemoLine' },
+      ],
+      events: ['Codeunit 90 "Purch.-Post": OnBeforePurchCrMemoHeaderInsert'],
+      records: [{ obj: 'PurchCrMemoHeader', op: 'I', rows: [{ 'No.': '109502', 'Return Order No.': '109001', 'Vendor Cr. Memo No.': 'RMA-882', 'Amount Including VAT': 300 }] }],
+    },
+    {
+      title: 'Reverse purchase & VAT, credit from vendor',
+      narrative: 'The Purch. Credit Memo Account and Purchase VAT are credited, and an open Credit Memo-type Vendor Ledger Entry for +300 is created against Payables. It stays open until it is applied to an invoice or refunded.',
+      touches: [
+        { obj: 'CU816', op: 'C' },
+        { obj: 'InvPostingBuffer', op: 'I', detail: 'temporary' },
+        { obj: 'CU12', op: 'C' },
+        { obj: 'GenPostingSetup', op: 'R', detail: 'Purch. Credit Memo Account' },
+        { obj: 'VATPostingSetup', op: 'R' },
+        { obj: 'VendPostingGroup', op: 'R' },
+        { obj: 'GLEntry', op: 'I' },
+        { obj: 'VATEntry', op: 'I' },
+        { obj: 'VLE', op: 'I' },
+        { obj: 'DVLE', op: 'I' },
+        { obj: 'GLReg', op: 'I' },
+      ],
+      flows: [
+        { from: 'CU90', to: 'CU816', label: 'Invoice Posting' },
+        { from: 'CU816', to: 'InvPostingBuffer', label: 'prepare lines' },
+        { from: 'CU816', to: 'CU12', label: 'per buffer line' },
+        { from: 'CU12', to: 'GLEntry' },
+        { from: 'CU12', to: 'VATEntry' },
+        { from: 'CU12', to: 'VLE' },
+        { from: 'CU12', to: 'DVLE' },
+        { from: 'CU12', to: 'GLReg' },
+      ],
+      events: ['Codeunit 826 "Purch. Post Invoice Events": OnPostLedgerEntryOnBeforeGenJnlPostLine'],
+      records: [
+        {
+          obj: 'GLEntry',
+          op: 'I',
+          rows: [
+            { 'Entry No.': 9262, ...GL.purch, 'Document No.': '109502', Amount: -240 },
+            { 'Entry No.': 9263, ...GL.purchVat, 'Document No.': '109502', Amount: -60 },
+            { 'Entry No.': 9264, ...GL.payables, 'Document No.': '109502', Amount: 300 },
+          ],
+        },
+        { obj: 'VLE', op: 'I', rows: [{ 'Entry No.': 1510, 'Document Type': 'Credit Memo', 'External Document No.': 'RMA-882', Amount: 300, 'Remaining Amount': 300, Open: 'Yes' }] },
+      ],
+    },
+    {
+      title: 'Finish and clean up',
+      narrative: 'Fully shipped and credited, so the return order is deleted.',
+      touches: [
+        { obj: 'CU90', op: 'C' },
+        { obj: 'PurchLine', op: 'D' },
+        { obj: 'PurchHeader', op: 'D' },
+      ],
+      events: ['Codeunit 90 "Purch.-Post": OnAfterPostPurchaseDoc'],
+    },
+  ],
+};

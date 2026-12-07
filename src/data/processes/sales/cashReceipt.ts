@@ -123,6 +123,7 @@ export const salesCashReceipt: Process = {
         { from: 'CU12', to: 'DCLE' },
         { from: 'CU12', to: 'CLE' },
       ],
+      events: ['Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeApplyCustLedgEntry'],
       records: [
         {
           obj: 'DCLE',
@@ -168,6 +169,7 @@ export const salesCashReceipt: Process = {
         { from: 'CU12', to: 'BankLedgerEntry' },
         { from: 'CU12', to: 'GLEntry' },
       ],
+      events: ['Codeunit 12 "Gen. Jnl.-Post Line": OnBeforeInitBankAccLedgEntry'],
       records: [
         { obj: 'BankLedgerEntry', op: 'I', rows: [{ 'Entry No.': 610, 'Bank Account No.': 'CHECKING', 'Document No.': 'G02001', Amount: 3500, Open: 'Yes' }] },
         { obj: 'GLEntry', op: 'I', rows: [{ 'Entry No.': 9201, ...GL.bank, 'Document No.': 'G02001', Amount: 3500 }] },

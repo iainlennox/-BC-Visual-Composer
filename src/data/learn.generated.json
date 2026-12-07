@@ -283,6 +283,26 @@
    "permissions": [],
    "eventCount": 35
   },
+  "PageApplyVendEntries": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/page/microsoft.purchases.payables.apply-vendor-entries",
+   "id": 233,
+   "name": "Apply Vendor Entries",
+   "namespace": "Microsoft.Purchases.Payables",
+   "description": "",
+   "permissions": [],
+   "eventCount": 34
+  },
+  "ItemCharge": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.inventory.item.item-charge",
+   "id": 5800,
+   "name": "Item Charge",
+   "namespace": "Microsoft.Inventory.Item",
+   "description": "Specifies the number of the involved entry or record, according to the specified number series.",
+   "permissions": [],
+   "eventCount": 2
+  },
   "SalesHeader": {
    "app": "base-application",
    "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.sales.document.sales-header",
@@ -382,6 +402,16 @@
    "description": "Temporary buffer table for accumulating and organizing invoice posting entries before G/L posting. Groups posting entries by account, dimensions, and posting characteristics for efficient batch processing.",
    "permissions": [],
    "eventCount": 18
+  },
+  "ItemChargeAssgntPurch": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.document.item-charge-assignment-(purch)",
+   "id": 5805,
+   "name": "Item Charge Assignment (Purch)",
+   "namespace": "Microsoft.Purchases.Document",
+   "description": "Specifies the item number on the document line that this item charge is assigned to.",
+   "permissions": [],
+   "eventCount": 1
   },
   "PostedGenJnlLine": {
    "app": "base-application",
@@ -818,6 +848,154 @@
    "permissions": [],
    "eventCount": 7
   },
+  "CU445": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.posting.purch.-post-prepmt.-(yes-no)",
+   "id": 445,
+   "name": "Purch.-Post Prepmt. (Yes/No)",
+   "namespace": "Microsoft.Purchases.Posting",
+   "description": "",
+   "permissions": [],
+   "eventCount": 5
+  },
+  "CU444": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.posting.purchase-post-prepayments",
+   "id": 444,
+   "name": "Purchase-Post Prepayments",
+   "namespace": "Microsoft.Purchases.Posting",
+   "description": "",
+   "permissions": [
+    {
+     "table": "Purchase Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "G/L Register",
+     "perms": "rimd"
+    },
+    {
+     "table": "Vendor Posting Group",
+     "perms": "rimd"
+    },
+    {
+     "table": "Inventory Posting Group",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purch. Inv. Header",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purch. Inv. Line",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purch. Cr. Memo Hdr.",
+     "perms": "rimd"
+    },
+    {
+     "table": "Purch. Cr. Memo Line",
+     "perms": "rimd"
+    }
+   ],
+   "eventCount": 60
+  },
+  "CU5805": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.document.item-charge-assgnt.-(purch.)",
+   "id": 5805,
+   "name": "Item Charge Assgnt. (Purch.)",
+   "namespace": "Microsoft.Purchases.Document",
+   "description": "",
+   "permissions": [
+    {
+     "table": "Purchase Header",
+     "perms": "r"
+    },
+    {
+     "table": "Purchase Line",
+     "perms": "r"
+    },
+    {
+     "table": "Purch. Rcpt. Line",
+     "perms": "r"
+    },
+    {
+     "table": "Item Charge Assignment (Purch)",
+     "perms": "rimd"
+    },
+    {
+     "table": "Return Shipment Line",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 40
+  },
+  "CU227": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.payables.vendentry-apply-posted-entries",
+   "id": 227,
+   "name": "VendEntry-Apply Posted Entries",
+   "namespace": "Microsoft.Purchases.Payables",
+   "description": "",
+   "permissions": [
+    {
+     "table": "Vendor Ledger Entry",
+     "perms": "rimd"
+    }
+   ],
+   "eventCount": 29
+  },
+  "CU1313": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.history.correct-posted-purch.-invoice",
+   "id": 1313,
+   "name": "Correct Posted Purch. Invoice",
+   "namespace": "Microsoft.Purchases.History",
+   "description": "",
+   "permissions": [
+    {
+     "table": "Purch. Inv. Header",
+     "perms": "rm"
+    },
+    {
+     "table": "Purch. Cr. Memo Hdr.",
+     "perms": "rm"
+    }
+   ],
+   "eventCount": 22
+  },
+  "CU92": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.posting.purch.-post-+-print",
+   "id": 92,
+   "name": "Purch.-Post + Print",
+   "namespace": "Microsoft.Purchases.Posting",
+   "description": "",
+   "permissions": [],
+   "eventCount": 13
+  },
+  "CU98": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.purchases.posting.purchase-post-via-job-queue",
+   "id": 98,
+   "name": "Purchase Post via Job Queue",
+   "namespace": "Microsoft.Purchases.Posting",
+   "description": "",
+   "permissions": [],
+   "eventCount": 5
+  },
+  "Rep393": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/report/microsoft.purchases.payables.suggest-vendor-payments",
+   "id": 393,
+   "name": "Suggest Vendor Payments",
+   "namespace": "Microsoft.Purchases.Payables",
+   "description": "",
+   "permissions": [],
+   "eventCount": 23
+  },
   "CU22": {
    "app": "base-application",
    "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/codeunit/microsoft.inventory.posting.item-jnl.-post-line",
@@ -1129,6 +1307,55 @@
     }
    ],
    "eventCount": 18
+  },
+  "PurchCrMemoHeader": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.purch.-cr.-memo-hdr.",
+   "id": 124,
+   "name": "Purch. Cr. Memo Hdr.",
+   "namespace": "Microsoft.Purchases.History",
+   "description": "Specifies the number of the vendor that you shipped the items on the credit memo to.",
+   "permissions": [],
+   "eventCount": 6
+  },
+  "PurchCrMemoLine": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.purch.-cr.-memo-line",
+   "id": 125,
+   "name": "Purch. Cr. Memo Line",
+   "namespace": "Microsoft.Purchases.History",
+   "description": "Specifies the name of the vendor who delivered the items.",
+   "permissions": [],
+   "eventCount": 5
+  },
+  "ReturnShptHeader": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.return-shipment-header",
+   "id": 6650,
+   "name": "Return Shipment Header",
+   "namespace": "Microsoft.Purchases.History",
+   "description": "Specifies the name of the vendor who delivered the items.",
+   "permissions": [],
+   "eventCount": 3
+  },
+  "ReturnShptLine": {
+   "app": "base-application",
+   "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/base-application/table/microsoft.purchases.history.return-shipment-line",
+   "id": 6651,
+   "name": "Return Shipment Line",
+   "namespace": "Microsoft.Purchases.History",
+   "description": "Specifies the name of the vendor who delivered the items.",
+   "permissions": [
+    {
+     "table": "Item Ledger Entry",
+     "perms": "r"
+    },
+    {
+     "table": "Value Entry",
+     "perms": "r"
+    }
+   ],
+   "eventCount": 14
   },
   "PurchRcptHeader": {
    "app": "base-application",
