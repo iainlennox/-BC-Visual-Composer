@@ -48,7 +48,7 @@ export function StepPanel({ process, step, playing, onStep, onTogglePlay, onSele
           <button className="primary" onClick={onTogglePlay}>{playing ? '❚❚ Pause' : '▶ Play'}</button>
           <button onClick={() => onStep(Math.min(last, step + 1))} disabled={step >= last}>Next ▶</button>
           <span className="step-counter">{step < 0 ? 'Overview' : `Step ${step + 1} / ${last + 1}`}</span>
-          <span className="kbd-hint">← → to step · Space to play</span>
+          <span className="kbd-hint">← → to step · Space to play · F to change focus</span>
         </div>
 
         {!cur ? (

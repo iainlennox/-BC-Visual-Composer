@@ -50,13 +50,16 @@ code { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
 
 .body { flex: 1; display: flex; min-height: 0; }
 .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.canvas { flex: 1; min-height: 200px; background: #0d1628; }
+.canvas { flex: 1; min-height: 200px; background: #0d1628; position: relative; }
 
 .statusbar {
   flex: none; height: 24px; display: flex; gap: 20px; align-items: center;
   padding: 0 12px; font-size: 12px; background: #1d4ed8; color: #e0eaff;
 }
 .statusbar .right { margin-left: auto; }
+.statusbar .credit { border-left: 1px solid rgba(224, 234, 255, .35); padding-left: 20px; }
+.statusbar .credit a { color: #fff; text-decoration: none; font-weight: 600; }
+.statusbar .credit a:hover { text-decoration: underline; }
 .statusbar .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #86efac; margin-right: 4px; }
 
 .panel-title {
@@ -129,6 +132,28 @@ code { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
   border-style: dashed; border-color: #f59e0b;
   box-shadow: 0 0 0 1px rgba(245, 158, 11, .5), 0 0 18px -4px #f59e0b;
 }
+/* ---------- Focus mode: push back what isn't on the path ---------- */
+.bc-node.fx-context { opacity: .42; }
+.bc-node.fx-context .bc-node-ops { filter: saturate(.5); }
+.bc-node.fx-dim { opacity: .08; }
+.bc-node.fx-context:hover, .bc-node.fx-dim:hover { opacity: .9; }
+.bc-node.fx-hidden { opacity: 0; pointer-events: none; }
+.react-flow__node:has(.bc-node.fx-hidden) { pointer-events: none !important; }
+.react-flow__edge { transition: opacity .3s; }
+.react-flow__edge.fx-context { opacity: .35; }
+.react-flow__edge.fx-dim { opacity: .06; }
+.react-flow__edge.fx-hidden { opacity: 0; pointer-events: none; }
+
+.focus-toggle {
+  position: absolute; top: 10px; right: 10px; z-index: 5;
+  display: flex; align-items: center; gap: 2px; padding: 3px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 7px;
+}
+.focus-label { font-size: 10px; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); padding: 0 6px 0 4px; }
+.focus-toggle button { padding: 2px 10px; border-radius: 5px; background: transparent; border: 1px solid transparent; font-size: 12px; color: var(--muted); }
+.focus-toggle button:hover { color: var(--text); }
+.focus-toggle button.on { background: #1d4ed8; border-color: #2563eb; color: #fff; }
+
 .bc-node.is-selected { outline: 2px solid #fff; outline-offset: 2px; }
 .lane-label {
   width: 230px; font-size: 11px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase;

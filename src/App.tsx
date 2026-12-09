@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PLANNED, PROCESSES } from './data/processes';
-import { FlowCanvas } from './components/FlowCanvas';
+import { FlowCanvas, type FocusMode } from './components/FlowCanvas';
 import { ProcessList } from './components/ProcessList';
 import { StepPanel } from './components/StepPanel';
 import { NodeDetail } from './components/NodeDetail';
@@ -8,6 +8,12 @@ import { LEARN_GENERATED } from './data/learn';
 import { CATALOG } from './data/catalog';
 
 const PLAY_MS = 3000;
+const FOCUS_KEY = 'bcvc.focus';
+const FOCUS_CYCLE: FocusMode[] = ['hide', 'fade', 'off'];
+const readFocus = (): FocusMode => {
+  const v = localStorage.getItem(FOCUS_KEY) as FocusMode | null;
+  return v && FOCUS_CYCLE.includes(v) ? v : 'hide';
+};
 
 function readHash() {
   const [id, n, objKey, event] = location.hash.slice(1).split('/');
@@ -27,6 +33,8 @@ export default function App() {
     setFocusEvent(null);
   };
   const [playing, setPlaying] = useState(false);
+  const [focus, setFocus] = useState<FocusMode>(readFocus);
+  useEffect(() => localStorage.setItem(FOCUS_KEY, focus), [focus]);
 
   const process = PROCESSES.find((p) => p.id === procId)!;
   const last = process.steps.length - 1;
@@ -72,6 +80,8 @@ export default function App() {
         e.preventDefault();
         togglePlay();
       } else if (e.key === 'Escape') setSelected(null);
+      else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey)
+        setFocus((f) => FOCUS_CYCLE[(FOCUS_CYCLE.indexOf(f) + 1) % FOCUS_CYCLE.length]);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -93,7 +103,7 @@ export default function App() {
 
         <main className="main">
           <div className="canvas">
-            <FlowCanvas process={process} step={step} selected={selected} onSelect={select} />
+            <FlowCanvas process={process} step={step} selected={selected} onSelect={select} focus={focus} onFocusChange={setFocus} />
           </div>
           <StepPanel
             process={process}
@@ -130,6 +140,10 @@ export default function App() {
         <span><span className="dot" /> Static model</span>
         <span>Objects &amp; events verified against Microsoft Learn ({LEARN_GENERATED})</span>
         <span className="right">{process.steps.length} steps · {process.layout.length} objects</span>
+        <span className="credit">
+          Created by Iain Lennox ·{' '}
+          <a href="https://notes.lennoxfamily.net" target="_blank" rel="noopener noreferrer">notes.lennoxfamily.net</a>
+        </span>
       </footer>
     </div>
   );
