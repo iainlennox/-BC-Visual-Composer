@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ForceGraph3D, { type ForceGraphMethods, type LinkObject, type NodeObject } from 'react-force-graph-3d';
 import SpriteText from 'three-spritetext';
-import { forceY, forceZ } from 'd3-force-3d';
+import { forceCollide, forceY, forceZ } from 'd3-force-3d';
+import { makeCard } from './card3d';
 import type { Category, Process } from '../model';
 import { obj } from '../data/catalog';
 import { FocusToggle, useEmphasis, type Emphasis, type FocusMode } from './FlowCanvas';
 
 // Lanes run left to right, as on the diagram; the connections pull objects together in depth.
-const LANE_GAP = 95;
-const ROW_GAP = 18;
+const LANE_GAP = 125;
+const ROW_GAP = 22;
 
 const CAT_COLOR: Record<Category, string> = {
   ui: '#ec4899',
@@ -124,8 +125,10 @@ export default function Graph3D({ process, step, selected, onSelect, focus, onFo
     fitted.current = false;
     const g = fg.current;
     if (!g) return;
-    g.d3Force('link')?.distance(42);
-    g.d3Force('charge')?.strength(-55);
+    g.d3Force('link')?.distance(62);
+    g.d3Force('charge')?.strength(-60);
+    // Keep the cards from overlapping each other.
+    g.d3Force('collide', forceCollide(27));
     // A gentle pull to the middle keeps objects with no connections (setup tables) from drifting off.
     g.d3Force('y', forceY(0).strength(0.04));
     g.d3Force('z', forceZ(0).strength(0.04));
@@ -137,35 +140,46 @@ export default function Graph3D({ process, step, selected, onSelect, focus, onFo
   const linkEmph = (l: GLink): Emphasis => edgeEmphasis(edgeState.get(l.id) ?? 'idle', endId(l.source), endId(l.target));
   const linkActive = (l: GLink) => edgeState.get(l.id) === 'active';
 
-  const label = (n: GNode) => {
+  // Each object is a card like the diagram's boxes; lane headings are floating text.
+  const nodeObject = (n: GNode) => {
     if (n.lane) {
-      const t = new SpriteText(n.name.toUpperCase(), 4.5, 'rgba(148, 163, 184, .85)');
+      const t = new SpriteText(n.name.toUpperCase(), 6, 'rgba(148, 163, 184, .85)');
       t.fontWeight = '600';
       return t;
     }
+    const v = view.nodes.get(n.id)!;
     const e = emph(n);
-    const big = e === 'focus' || n.id === selected;
-    const t = new SpriteText(n.name, big ? 6.5 : 5, e === 'hidden' ? 'rgba(0,0,0,0)' : `rgba(226, 232, 240, ${Math.max(0.12, ALPHA[e])})`);
-    t.fontWeight = big ? '700' : '500';
-    t.position.y = big ? -13 : -10;
-    if (n.id === selected) {
-      t.backgroundColor = 'rgba(30, 58, 138, .85)';
-      t.padding = 1.5;
-      t.borderRadius = 2;
-    }
-    return t;
+    const sel = n.id === selected;
+    // As on the diagram, objects a later step uses stay faint even with Focus set to All.
+    const opacity = sel ? 1 : e === 'normal' && v.state === 'future' ? 0.3 : ALPHA[e];
+    return makeCard(
+      { obj: obj(n.id), colour: CAT_COLOR[n.category], state: v.state, ops: v.state === 'active' ? v.activeOps : v.ops, selected: sel, conditional: view.conditional },
+      opacity,
+    );
   };
+
+  // The cards always turn to face the camera, so they stay readable from any angle.
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const cam = fg.current?.camera();
+      if (cam) for (const n of data.nodes) (n as GNode & { __threeObj?: { quaternion: { copy: (q: unknown) => void } } }).__threeObj?.quaternion.copy(cam.quaternion);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [data]);
 
   const flyTo = (n: GNode) => {
     const g = fg.current;
     if (!g || n.x === undefined) return;
-    const dist = 110;
+    const dist = 130;
     const len = Math.hypot(n.x, n.y ?? 0, n.z ?? 0) || 1;
     const r = 1 + dist / len;
     g.cameraPosition({ x: n.x * r, y: (n.y ?? 0) * r, z: (n.z ?? 0) * r + 40 }, { x: n.x, y: n.y ?? 0, z: n.z ?? 0 }, 900);
   };
 
-  const fitAll = (ms = 700) => fg.current?.zoomToFit(ms, 40);
+  const fitAll = (ms = 700) => fg.current?.zoomToFit(ms, 16);
 
   return (
     <div className="graph3d" ref={box}>
@@ -185,18 +199,12 @@ export default function Graph3D({ process, step, selected, onSelect, focus, onFo
           backgroundColor="#0d1628"
           showNavInfo={false}
           nodeId="id"
-          nodeVal={(n) => (n.lane ? 0.001 : (n.category === 'logic' ? 5 : 3) * (emph(n) === 'focus' || n.id === selected ? 2.4 : 1))}
-          nodeColor={(n) => {
-            if (n.lane) return 'rgba(0,0,0,0)';
-            const e = emph(n);
-            return rgba(CAT_COLOR[n.category], n.id === selected ? 1 : ALPHA[e]);
-          }}
-          nodeOpacity={1}
-          nodeResolution={16}
+          // Sets where arrows and particles stop: about the edge of a card.
+          nodeVal={(n) => (n.lane ? 0.001 : 90)}
           nodeVisibility={(n) => n.lane || emph(n) !== 'hidden'}
           nodeLabel={(n) => (n.lane ? '' : `<div class="g3-tip"><b>${esc(n.name)}</b><span>${esc(n.sub)}</span></div>`)}
-          nodeThreeObject={label}
-          nodeThreeObjectExtend={(n) => !n.lane}
+          nodeThreeObject={nodeObject}
+          nodeThreeObjectExtend={false}
           linkVisibility={(l) => linkEmph(l) !== 'hidden'}
           linkColor={(l) => {
             const a = ALPHA[linkEmph(l)];
