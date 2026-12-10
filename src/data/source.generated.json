@@ -1,0 +1,623 @@
+{
+ "repo": "https://github.com/microsoft/BCApps",
+ "commit": "72d72243b28cc5f7a6bab545da4292ad779eb901",
+ "generated": "2026-12-10",
+ "objects": {
+  "BankAccPostingGroup": {
+   "path": "src/Layers/W1/BaseApp/Bank/BankAccount/BankAccountPostingGroup.Table.al",
+   "line": 17
+  },
+  "BankAccount": {
+   "path": "src/Layers/W1/BaseApp/Bank/BankAccount/BankAccount.Table.al",
+   "line": 41
+  },
+  "BankLedgerEntry": {
+   "path": "src/Layers/W1/BaseApp/Bank/Ledger/BankAccountLedgerEntry.Table.al",
+   "line": 28
+  },
+  "CLE": {
+   "path": "src/Layers/W1/BaseApp/Sales/Receivables/CustLedgerEntry.Table.al",
+   "line": 34
+  },
+  "CU11": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Journal/GenJnlCheckLine.Codeunit.al",
+   "line": 43
+  },
+  "CU12": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostLine.Codeunit.al",
+   "line": 75
+  },
+  "CU13": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostBatch.Codeunit.al",
+   "line": 37
+  },
+  "CU1303": {
+   "path": "src/Layers/W1/BaseApp/Sales/History/CorrectPostedSalesInvoice.Codeunit.al",
+   "line": 37
+  },
+  "CU1313": {
+   "path": "src/Layers/W1/BaseApp/Purchases/History/CorrectPostedPurchInvoice.Codeunit.al",
+   "line": 30
+  },
+  "CU22": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Posting/ItemJnlPostLine.Codeunit.al",
+   "line": 27
+  },
+  "CU225": {
+   "path": "src/Layers/W1/BaseApp/Finance/ReceivablesPayables/GenJnlApply.Codeunit.al",
+   "line": 28
+  },
+  "CU226": {
+   "path": "src/Layers/W1/BaseApp/Sales/Receivables/CustEntryApplyPostedEntries.Codeunit.al",
+   "line": 22
+  },
+  "CU227": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Payables/VendEntryApplyPostedEntries.Codeunit.al",
+   "line": 19
+  },
+  "CU231": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPost.Codeunit.al",
+   "line": 23
+  },
+  "CU414": {
+   "path": "src/Layers/W1/BaseApp/Sales/Document/ReleaseSalesDocument.Codeunit.al",
+   "line": 18
+  },
+  "CU415": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Document/ReleasePurchaseDocument.Codeunit.al",
+   "line": 14
+  },
+  "CU442": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPostPrepayments.Codeunit.al",
+   "line": 36
+  },
+  "CU443": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPostPrepaymentYesNo.Codeunit.al",
+   "line": 15
+  },
+  "CU444": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchasePostPrepayments.Codeunit.al",
+   "line": 34
+  },
+  "CU445": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPostPrepmtYesNo.Codeunit.al",
+   "line": 12
+  },
+  "CU5063": {
+   "path": "src/Layers/W1/BaseApp/Utilities/ArchiveManagement.Codeunit.al",
+   "line": 20
+  },
+  "CU5802": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Costing/InventoryPostingToGL.Codeunit.al",
+   "line": 19
+  },
+  "CU5805": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Document/ItemChargeAssgntPurch.Codeunit.al",
+   "line": 13
+  },
+  "CU60": {
+   "path": "src/Layers/W1/BaseApp/Sales/Document/SalesCalcDiscount.Codeunit.al",
+   "line": 17
+  },
+  "CU80": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPost.Codeunit.al",
+   "line": 84
+  },
+  "CU81": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPostYesNo.Codeunit.al",
+   "line": 16
+  },
+  "CU815": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPostInvoice.Codeunit.al",
+   "line": 23
+  },
+  "CU816": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPostInvoice.Codeunit.al",
+   "line": 26
+  },
+  "CU82": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPostPrint.Codeunit.al",
+   "line": 15
+  },
+  "CU825": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPostInvoiceEvents.Codeunit.al",
+   "line": 19
+  },
+  "CU826": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPostInvoiceEvents.Codeunit.al",
+   "line": 17
+  },
+  "CU88": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPostviaJobQueue.Codeunit.al",
+   "line": 16
+  },
+  "CU90": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 72
+  },
+  "CU91": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPostYesNo.Codeunit.al",
+   "line": 13
+  },
+  "CU92": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPostPrint.Codeunit.al",
+   "line": 12
+  },
+  "CU98": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchasePostviaJobQueue.Codeunit.al",
+   "line": 12
+  },
+  "CustPostingGroup": {
+   "path": "src/Layers/W1/BaseApp/Sales/Customer/CustomerPostingGroup.Table.al",
+   "line": 17
+  },
+  "Customer": {
+   "path": "src/Layers/W1/BaseApp/Sales/Customer/Customer.Table.al",
+   "line": 66
+  },
+  "DCLE": {
+   "path": "src/Layers/W1/BaseApp/Sales/Receivables/DetailedCustLedgEntry.Table.al",
+   "line": 25
+  },
+  "DVLE": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Payables/DetailedVendorLedgEntry.Table.al",
+   "line": 22
+  },
+  "GLAccount": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Account/GLAccount.Table.al",
+   "line": 45
+  },
+  "GLEntry": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Ledger/GLEntry.Table.al",
+   "line": 44
+  },
+  "GLItemRel": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Ledger/GLItemLedgerRelation.Table.al",
+   "line": 9
+  },
+  "GLReg": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Ledger/GLRegister.Table.al",
+   "line": 22
+  },
+  "GLSetup": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Setup/GeneralLedgerSetup.Table.al",
+   "line": 46
+  },
+  "GenJnlBatch": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Journal/GenJournalBatch.Table.al",
+   "line": 27
+  },
+  "GenJnlLine": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Journal/GenJournalLine.Table.al",
+   "line": 85
+  },
+  "GenJnlTemplate": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Journal/GenJournalTemplate.Table.al",
+   "line": 31
+  },
+  "GenPostingSetup": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Setup/GeneralPostingSetup.Table.al",
+   "line": 25
+  },
+  "ILE": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Ledger/ItemLedgerEntry.Table.al",
+   "line": 31
+  },
+  "InvPostingBuffer": {
+   "path": "src/Layers/W1/BaseApp/Finance/ReceivablesPayables/InvoicePostingBuffer.Table.al",
+   "line": 34
+  },
+  "InvPostingSetup": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Item/InventoryPostingSetup.Table.al",
+   "line": 12
+  },
+  "InvSetup": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Setup/InventorySetup.Table.al",
+   "line": 26
+  },
+  "Item": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Item/Item.Table.al",
+   "line": 61
+  },
+  "ItemAppEntry": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Ledger/ItemApplicationEntry.Table.al",
+   "line": 15
+  },
+  "ItemCharge": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Item/ItemCharge.Table.al",
+   "line": 14
+  },
+  "ItemChargeAssgntPurch": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Document/ItemChargeAssignmentPurch.Table.al",
+   "line": 13
+  },
+  "ItemReg": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Ledger/ItemRegister.Table.al",
+   "line": 14
+  },
+  "NoSeriesCU": {
+   "path": "src/Business Foundation/App/NoSeries/src/Single/NoSeries.Codeunit.al",
+   "line": 12
+  },
+  "NoSeriesLine": {
+   "path": "src/Layers/W1/BaseApp/Foundation/NoSeries/NoSeriesLine.Table.al",
+   "line": 9
+  },
+  "PageApplyCustEntries": {
+   "path": "src/Layers/W1/BaseApp/Sales/Receivables/ApplyCustomerEntries.Page.al",
+   "line": 22
+  },
+  "PageApplyVendEntries": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Payables/ApplyVendorEntries.Page.al",
+   "line": 20
+  },
+  "PaymentTerms": {
+   "path": "src/Layers/W1/BaseApp/Foundation/PaymentTerms/PaymentTerms.Table.al",
+   "line": 10
+  },
+  "PostedGenJnlLine": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Journal/PostedGenJournalLine.Table.al",
+   "line": 58
+  },
+  "PurchCrMemoHeader": {
+   "path": "src/Layers/W1/BaseApp/Purchases/History/PurchCrMemoHdr.Table.al",
+   "line": 41
+  },
+  "PurchCrMemoLine": {
+   "path": "src/Layers/W1/BaseApp/Purchases/History/PurchCrMemoLine.Table.al",
+   "line": 40
+  },
+  "PurchHeader": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Document/PurchaseHeader.Table.al",
+   "line": 68
+  },
+  "PurchHeaderArchive": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Archive/PurchaseHeaderArchive.Table.al",
+   "line": 41
+  },
+  "PurchInvHeader": {
+   "path": "src/Layers/W1/BaseApp/Purchases/History/PurchInvHeader.Table.al",
+   "line": 42
+  },
+  "PurchInvLine": {
+   "path": "src/Layers/W1/BaseApp/Purchases/History/PurchInvLine.Table.al",
+   "line": 40
+  },
+  "PurchLine": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Document/PurchaseLine.Table.al",
+   "line": 65
+  },
+  "PurchRcptHeader": {
+   "path": "src/Layers/W1/BaseApp/Purchases/History/PurchRcptHeader.Table.al",
+   "line": 38
+  },
+  "PurchRcptLine": {
+   "path": "src/Layers/W1/BaseApp/Purchases/History/PurchRcptLine.Table.al",
+   "line": 42
+  },
+  "PurchSetup": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Setup/PurchasesPayablesSetup.Table.al",
+   "line": 25
+  },
+  "Rep393": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Payables/SuggestVendorPayments.Report.al",
+   "line": 20
+  },
+  "ReturnRcptHeader": {
+   "path": "src/Layers/W1/BaseApp/Sales/History/ReturnReceiptHeader.Table.al",
+   "line": 43
+  },
+  "ReturnRcptLine": {
+   "path": "src/Layers/W1/BaseApp/Sales/History/ReturnReceiptLine.Table.al",
+   "line": 42
+  },
+  "ReturnReason": {
+   "path": "src/Layers/W1/BaseApp/Foundation/AuditCodes/ReturnReason.Table.al",
+   "line": 10
+  },
+  "ReturnShptHeader": {
+   "path": "src/Layers/W1/BaseApp/Purchases/History/ReturnShipmentHeader.Table.al",
+   "line": 39
+  },
+  "ReturnShptLine": {
+   "path": "src/Layers/W1/BaseApp/Purchases/History/ReturnShipmentLine.Table.al",
+   "line": 40
+  },
+  "SalesCrMemoHeader": {
+   "path": "src/Layers/W1/BaseApp/Sales/History/SalesCrMemoHeader.Table.al",
+   "line": 47
+  },
+  "SalesCrMemoLine": {
+   "path": "src/Layers/W1/BaseApp/Sales/History/SalesCrMemoLine.Table.al",
+   "line": 43
+  },
+  "SalesHeader": {
+   "path": "src/Layers/W1/BaseApp/Sales/Document/SalesHeader.Table.al",
+   "line": 84
+  },
+  "SalesHeaderArchive": {
+   "path": "src/Layers/W1/BaseApp/Sales/Archive/SalesHeaderArchive.Table.al",
+   "line": 46
+  },
+  "SalesInvHeader": {
+   "path": "src/Layers/W1/BaseApp/Sales/History/SalesInvoiceHeader.Table.al",
+   "line": 52
+  },
+  "SalesInvLine": {
+   "path": "src/Layers/W1/BaseApp/Sales/History/SalesInvoiceLine.Table.al",
+   "line": 43
+  },
+  "SalesLine": {
+   "path": "src/Layers/W1/BaseApp/Sales/Document/SalesLine.Table.al",
+   "line": 69
+  },
+  "SalesSetup": {
+   "path": "src/Layers/W1/BaseApp/Sales/Setup/SalesReceivablesSetup.Table.al",
+   "line": 33
+  },
+  "SalesShptHeader": {
+   "path": "src/Layers/W1/BaseApp/Sales/History/SalesShipmentHeader.Table.al",
+   "line": 45
+  },
+  "SalesShptLine": {
+   "path": "src/Layers/W1/BaseApp/Sales/History/SalesShipmentLine.Table.al",
+   "line": 46
+  },
+  "VATEntry": {
+   "path": "src/Layers/W1/BaseApp/Finance/VAT/Ledger/VATEntry.Table.al",
+   "line": 38
+  },
+  "VATPostingSetup": {
+   "path": "src/Layers/W1/BaseApp/Finance/VAT/Setup/VATPostingSetup.Table.al",
+   "line": 26
+  },
+  "VLE": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Payables/VendorLedgerEntry.Table.al",
+   "line": 29
+  },
+  "ValueEntry": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Ledger/ValueEntry.Table.al",
+   "line": 32
+  },
+  "VendPostingGroup": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Vendor/VendorPostingGroup.Table.al",
+   "line": 14
+  },
+  "Vendor": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Vendor/Vendor.Table.al",
+   "line": 60
+  }
+ },
+ "events": {
+  "Codeunit 12 \"Gen. Jnl.-Post Line\": OnAfterInitGLEntry": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostLine.Codeunit.al",
+   "line": 9076,
+   "raised": 2343
+  },
+  "Codeunit 12 \"Gen. Jnl.-Post Line\": OnBeforeApplyCustLedgEntry": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostLine.Codeunit.al",
+   "line": 9191,
+   "raised": 3800
+  },
+  "Codeunit 12 \"Gen. Jnl.-Post Line\": OnBeforeApplyVendLedgEntry": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostLine.Codeunit.al",
+   "line": 9201,
+   "raised": 4500
+  },
+  "Codeunit 12 \"Gen. Jnl.-Post Line\": OnBeforeCustLedgEntryInsert": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostLine.Codeunit.al",
+   "line": 9206,
+   "raised": 1386
+  },
+  "Codeunit 12 \"Gen. Jnl.-Post Line\": OnBeforeCustPostApplyCustLedgEntry": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostLine.Codeunit.al",
+   "line": 9636,
+   "raised": 3975
+  },
+  "Codeunit 12 \"Gen. Jnl.-Post Line\": OnBeforeInitBankAccLedgEntry": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostLine.Codeunit.al",
+   "line": 9276,
+   "raised": 3646
+  },
+  "Codeunit 12 \"Gen. Jnl.-Post Line\": OnBeforeInsertVATEntry": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostLine.Codeunit.al",
+   "line": 9326,
+   "raised": 909
+  },
+  "Codeunit 12 \"Gen. Jnl.-Post Line\": OnBeforePostGenJnlLine": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostLine.Codeunit.al",
+   "line": 9010,
+   "raised": 395
+  },
+  "Codeunit 12 \"Gen. Jnl.-Post Line\": OnBeforeVendLedgEntryInsert": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostLine.Codeunit.al",
+   "line": 9211,
+   "raised": 1502
+  },
+  "Codeunit 12 \"Gen. Jnl.-Post Line\": OnBeforeVendPostApplyVendLedgEntry": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostLine.Codeunit.al",
+   "line": 9646,
+   "raised": 4773
+  },
+  "Codeunit 13 \"Gen. Jnl.-Post Batch\": OnBeforeCode": {
+   "path": "src/Layers/W1/BaseApp/Finance/GeneralLedger/Posting/GenJnlPostBatch.Codeunit.al",
+   "line": 2145,
+   "raised": 160
+  },
+  "Codeunit 22 \"Item Jnl.-Post Line\": OnAfterInitItemLedgEntry": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Posting/ItemJnlPostLine.Codeunit.al",
+   "line": 6255,
+   "raised": 2066
+  },
+  "Codeunit 22 \"Item Jnl.-Post Line\": OnBeforeInsertItemLedgEntry": {
+   "path": "src/Layers/W1/BaseApp/Inventory/Posting/ItemJnlPostLine.Codeunit.al",
+   "line": 6270,
+   "raised": 2166
+  },
+  "Codeunit 226 \"CustEntry-Apply Posted Entries\": OnAfterPostApplyCustLedgEntry": {
+   "path": "src/Layers/W1/BaseApp/Sales/Receivables/CustEntryApplyPostedEntries.Codeunit.al",
+   "line": 757,
+   "raised": 192
+  },
+  "Codeunit 226 \"CustEntry-Apply Posted Entries\": OnBeforePostApplyCustLedgEntry": {
+   "path": "src/Layers/W1/BaseApp/Sales/Receivables/CustEntryApplyPostedEntries.Codeunit.al",
+   "line": 854,
+   "raised": 190
+  },
+  "Codeunit 227 \"VendEntry-Apply Posted Entries\": OnAfterPostApplyVendLedgEntry": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Payables/VendEntryApplyPostedEntries.Codeunit.al",
+   "line": 677,
+   "raised": 183
+  },
+  "Codeunit 227 \"VendEntry-Apply Posted Entries\": OnBeforePostApplyVendLedgEntry": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Payables/VendEntryApplyPostedEntries.Codeunit.al",
+   "line": 722,
+   "raised": 181
+  },
+  "Codeunit 444 \"Purchase-Post Prepayments\": OnAfterPostPrepayments": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchasePostPrepayments.Codeunit.al",
+   "line": 1786,
+   "raised": 315
+  },
+  "Codeunit 444 \"Purchase-Post Prepayments\": OnBeforePostPrepayments": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchasePostPrepayments.Codeunit.al",
+   "line": 1861,
+   "raised": 161
+  },
+  "Codeunit 444 \"Purchase-Post Prepayments\": OnBeforePurchInvHeaderInsert": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchasePostPrepayments.Codeunit.al",
+   "line": 1876,
+   "raised": 1592
+  },
+  "Codeunit 80 \"Sales-Post\": OnAfterPostSalesDoc": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPost.Codeunit.al",
+   "line": 9409,
+   "raised": 384
+  },
+  "Codeunit 80 \"Sales-Post\": OnBeforePostSalesDoc": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPost.Codeunit.al",
+   "line": 9008,
+   "raised": 312
+  },
+  "Codeunit 80 \"Sales-Post\": OnBeforeSalesCrMemoHeaderInsert": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPost.Codeunit.al",
+   "line": 10255,
+   "raised": 11814
+  },
+  "Codeunit 80 \"Sales-Post\": OnBeforeSalesInvHeaderInsert": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPost.Codeunit.al",
+   "line": 10225,
+   "raised": 11786
+  },
+  "Codeunit 80 \"Sales-Post\": OnBeforeSalesInvLineInsert": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPost.Codeunit.al",
+   "line": 10242,
+   "raised": 1120
+  },
+  "Codeunit 80 \"Sales-Post\": OnBeforeSalesShptHeaderInsert": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPost.Codeunit.al",
+   "line": 10190,
+   "raised": 11800
+  },
+  "Codeunit 80 \"Sales-Post\": OnBeforeSalesShptLineInsert": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPost.Codeunit.al",
+   "line": 10210,
+   "raised": 11770
+  },
+  "Codeunit 81 \"Sales-Post (Yes/No)\": OnBeforeConfirmSalesPost": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPostYesNo.Codeunit.al",
+   "line": 219,
+   "raised": 62
+  },
+  "Codeunit 825 \"Sales Post Invoice Events\": OnPostLedgerEntryOnBeforeGenJnlPostLine": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPostInvoiceEvents.Codeunit.al",
+   "line": 743,
+   "raised": 729
+  },
+  "Codeunit 825 \"Sales Post Invoice Events\": OnPostLinesOnBeforeGenJnlLinePost": {
+   "path": "src/Layers/W1/BaseApp/Sales/Posting/SalesPostInvoiceEvents.Codeunit.al",
+   "line": 1065,
+   "raised": 1052
+  },
+  "Codeunit 826 \"Purch. Post Invoice Events\": OnAfterGetPurchAccount": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPostInvoiceEvents.Codeunit.al",
+   "line": 67,
+   "raised": 63
+  },
+  "Codeunit 826 \"Purch. Post Invoice Events\": OnPostLedgerEntryOnBeforeGenJnlPostLine": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPostInvoiceEvents.Codeunit.al",
+   "line": 344,
+   "raised": 340
+  },
+  "Codeunit 826 \"Purch. Post Invoice Events\": OnPostLinesOnBeforeGenJnlLinePost": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPostInvoiceEvents.Codeunit.al",
+   "line": 466,
+   "raised": 462
+  },
+  "Codeunit 90 \"Purch.-Post\": OnAfterPostItemJnlLineItemCharges": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 9275,
+   "raised": 1813
+  },
+  "Codeunit 90 \"Purch.-Post\": OnAfterPostPurchaseDoc": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 9188,
+   "raised": 172
+  },
+  "Codeunit 90 \"Purch.-Post\": OnBeforePostItemJnlLineItemCharges": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 9911,
+   "raised": 1788
+  },
+  "Codeunit 90 \"Purch.-Post\": OnBeforePostPurchaseDoc": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 9806,
+   "raised": 126
+  },
+  "Codeunit 90 \"Purch.-Post\": OnBeforePurchCrMemoHeaderInsert": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 9852,
+   "raised": 7086
+  },
+  "Codeunit 90 \"Purch.-Post\": OnBeforePurchCrMemoLineInsert": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 9857,
+   "raised": 1208
+  },
+  "Codeunit 90 \"Purch.-Post\": OnBeforePurchInvHeaderInsert": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 9842,
+   "raised": 7028
+  },
+  "Codeunit 90 \"Purch.-Post\": OnBeforePurchInvLineInsert": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 9847,
+   "raised": 1176
+  },
+  "Codeunit 90 \"Purch.-Post\": OnBeforePurchRcptHeaderInsert": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 9832,
+   "raised": 6752
+  },
+  "Codeunit 90 \"Purch.-Post\": OnBeforePurchRcptLineInsert": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 9837,
+   "raised": 8618
+  },
+  "Codeunit 90 \"Purch.-Post\": OnBeforeReturnShptHeaderInsert": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 9867,
+   "raised": 6878
+  },
+  "Codeunit 90 \"Purch.-Post\": OnBeforeTestPurchLineItemCharge": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPost.Codeunit.al",
+   "line": 10101,
+   "raised": 2724
+  },
+  "Codeunit 91 \"Purch.-Post (Yes/No)\": OnBeforeConfirmPost": {
+   "path": "src/Layers/W1/BaseApp/Purchases/Posting/PurchPostYesNo.Codeunit.al",
+   "line": 175,
+   "raised": 46
+  }
+ }
+}

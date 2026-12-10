@@ -1,0 +1,99 @@
+name: Weekly Microsoft docs check
+
+# Every Monday, re-check every object and event against Microsoft Learn and Microsoft's source (BCApps).
+#   All still matches  -> commit the refreshed data (new "verified" date, descriptions, source line numbers) and deploy.
+#   Something drifted  -> commit nothing, open (or update) an issue labelled docs-drift listing what to fix.
+#   Couldn't run       -> commit nothing, open (or update) an issue so a broken check doesn't go unnoticed.
+# Also runs on demand from the Actions tab ("Run workflow").
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: docs-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: npm ci
+
+      - name: Check against Microsoft Learn and BCApps
+        id: check
+        run: python3 -I scripts/weekly_check.py
+
+      - name: Build
+        if: steps.check.outputs.status == 'ok'
+        run: npm run build
+
+      - name: Commit the refreshed data
+        id: commit
+        if: steps.check.outputs.status == 'ok'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/data public/learn public/source docs/learn-verification.md
+          if git diff --cached --quiet; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Weekly docs check: verified against Microsoft Learn and BCApps ($(date -u +%F))"
+            git push
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      # A push made by this workflow doesn't start other workflows, so deploy the build from here.
+      - name: Deploy
+        if: steps.commit.outputs.changed == 'true'
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_YELLOW_BUSH_0F471C503 }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: upload
+          app_location: dist
+          skip_app_build: true
+
+      - name: Open or update the docs-drift issue
+        if: steps.check.outputs.status == 'drift' || steps.check.outputs.status == 'error'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STATUS: ${{ steps.check.outputs.status }}
+        run: |
+          gh label create docs-drift --color D93F0B --description 'Microsoft docs or source no longer match the app' 2>/dev/null || true
+          if [ "$STATUS" = drift ]; then title='Microsoft docs changed: the app needs an update'; else title="Weekly docs check couldn't run"; fi
+          n=$(gh issue list --label docs-drift --state open --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then
+            gh issue edit "$n" --title "$title"
+            gh issue comment "$n" --body-file .cache/weekly-report.md
+          else
+            gh issue create --title "$title" --label docs-drift --body-file .cache/weekly-report.md
+          fi
+
+      - name: Close the docs-drift issue once everything matches again
+        if: steps.check.outputs.status == 'ok'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for n in $(gh issue list --label docs-drift --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "$(cat .cache/weekly-report.md)"
+          done

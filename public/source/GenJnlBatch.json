@@ -1,0 +1,1 @@
+{"events":{"OnGeneralJournalBatchBalanced":505,"OnGeneralJournalBatchNotBalanced":514,"OnCheckGenJournalLineExportRestrictions":520,"OnMoveGenJournalBatch":526,"OnAfterSetupNewBatch":560,"OnBeforeCheckJnlIsNotRecurring":571,"OnBeforeModifyLines":583,"OnBeforeNoSeriesValidate":594,"OnBeforeSetupNewBatch":605,"OnGetBalanceOnAfterSetGenJournalLineFilters":615}}

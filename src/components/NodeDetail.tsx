@@ -3,6 +3,9 @@ import { obj } from '../data/catalog';
 import { stepsTouching } from '../state';
 import { OpBadge } from './OpBadge';
 import { LearnPanel } from './LearnPanel';
+import { objectSourceReq, sourceFile, sourceUrl } from '../data/source';
+import { useOpenSource } from './SourceViewer';
+import { isConditional } from './StepPanel';
 
 interface Props {
   process: Process;
@@ -22,10 +25,13 @@ const CAT_LABEL: Record<string, string> = {
   posted: 'Posted document',
   ledger: 'Ledger entries',
   register: 'Register',
+  custom: 'Extension table',
+  other: 'Standard table (not modelled)',
 };
 
 export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Props) {
   const o = obj(objKey);
+  const openSource = useOpenSource();
   const uses = stepsTouching(process, objKey);
   return (
     <aside className="node-detail">
@@ -34,7 +40,7 @@ export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Pro
           <div className={`nd-cat cat-${o.category}`}>{CAT_LABEL[o.category]}</div>
           <h3>{o.name}</h3>
           <div className="muted">
-            {o.kind[0].toUpperCase() + o.kind.slice(1)} {o.id}
+            {o.ext ? o.ext.alKind[0].toUpperCase() + o.ext.alKind.slice(1) : o.kind[0].toUpperCase() + o.kind.slice(1)} {o.id || ''}
           </div>
         </div>
         <button className="close" onClick={onClose} aria-label="Close">×</button>
@@ -61,15 +67,65 @@ export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Pro
             <span>{u.title}</span>
             {u.touches.map((t, j) => (
               <span key={j} className="use-touch">
-                <OpBadge op={t.op} long /> {t.detail}
+                <OpBadge op={t.op} long />{' '}
+                {t.detail && <span className={isConditional(t.detail) ? 'cond' : ''}>{isConditional(t.detail) && '◆ '}{t.detail}</span>}
               </span>
             ))}
           </span>
         </button>
       ))}
 
-      <div className="sub-title">Microsoft Learn</div>
-      <LearnPanel objKey={objKey} focusEvent={focusEvent} />
+      {o.ext ? (
+        <>
+          <div className="sub-title">From extension</div>
+          <div className="ext-src">
+            <span className="ext-tag">EXT</span> {o.ext.extension}
+            <div className="muted"><code>{o.ext.file}</code></div>
+          </div>
+          {o.ext.procedures.length > 0 && (
+            <>
+              <div className="sub-title">Procedures &amp; triggers</div>
+              <div className="ext-procs">
+                {o.ext.procedures.map((p) => (
+                  <div key={p.name} className="ext-proc">
+                    <code>{p.name}</code> <span className="muted">{p.access}</span>
+                    {p.subscribes && <div className="ext-sub">subscribes to {p.subscribes}</div>}
+                    {p.publishes && <div className="ext-sub">publishes an event</div>}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      ) : o.unmodelled ? (
+        <p className="muted">A loaded extension uses this object. BC Visual Composer doesn&apos;t model it yet, so there is no verified Microsoft Learn data for it here.</p>
+      ) : (
+        <>
+          {sourceUrl(objKey) && (
+            <div className="src-row">
+              <button
+                className="src-btn"
+                onClick={() => {
+                  const r = objectSourceReq(objKey, `${o.kind[0].toUpperCase() + o.kind.slice(1)} ${o.id} "${o.name}"`);
+                  if (r) openSource(r);
+                }}
+                title="Read Microsoft's AL source for this object here, without leaving the page"
+              >
+                <span className="src-icon">{'</>'}</span>
+                <span>
+                  View source
+                  <span className="src-file">{sourceFile(objKey)}</span>
+                </span>
+              </button>
+              <a className="src-gh-small" href={sourceUrl(objKey)} target="_blank" rel="noreferrer" title="Open on github.com (microsoft/BCApps)">
+                GitHub ↗
+              </a>
+            </div>
+          )}
+          <div className="sub-title">Microsoft Learn</div>
+          <LearnPanel objKey={objKey} focusEvent={focusEvent} />
+        </>
+      )}
     </aside>
   );
 }

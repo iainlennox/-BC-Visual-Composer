@@ -1,14 +1,16 @@
 {
   "name": "bc-visual-composer",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "check": "tsx scripts/check.ts",
-    "learn": "python3 -I scripts/learn_sync.py"
+    "learn": "python3 -I scripts/learn_sync.py",
+    "source": "python3 -I scripts/source_sync.py",
+    "ext-check": "tsx scripts/ext-check.ts"
   },
   "dependencies": {
     "@xyflow/react": "^12.3.0",

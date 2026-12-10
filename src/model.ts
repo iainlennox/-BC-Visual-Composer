@@ -11,7 +11,9 @@ export type Category =
   | 'logic'     // codeunits doing the work
   | 'posted'    // posted documents (history)
   | 'ledger'    // ledger entries (the "truth")
-  | 'register'; // registers grouping ledger entries per transaction
+  | 'register'  // registers grouping ledger entries per transaction
+  | 'custom'    // tables added by a loaded extension
+  | 'other';    // standard objects referenced by an extension but not modelled here
 
 /** R = read, I = insert, M = modify, D = delete, C = called (codeunit runs) */
 export type Op = 'R' | 'I' | 'M' | 'D' | 'C';
@@ -32,6 +34,19 @@ export interface BCObject {
   category: Category;
   description: string;
   keyFields?: string[];
+  /** Set for objects that come from an extension the user loaded (never shipped with the app). */
+  ext?: ExtObjectInfo;
+  /** A standard object an extension refers to that the built-in catalog doesn't model (ID may be 0 = unknown). */
+  unmodelled?: boolean;
+}
+
+export interface ExtObjectInfo {
+  extension: string;
+  file: string;
+  /** e.g. 'pageextension', 'tableextension' */
+  alKind: string;
+  extends?: string;
+  procedures: { name: string; access: string; subscribes?: string; publishes?: boolean }[];
 }
 
 export interface Touch {
@@ -64,6 +79,45 @@ export interface Step {
   records?: RecordSample[];
   /** Conditional behaviour, e.g. depends on a setup field. */
   condition?: string;
+  /** Notes added by loaded extensions (where they hook in, links to their own walkthrough). */
+  notes?: StepNote[];
+  /** Short labelled facts shown under the narrative (generated steps), e.g. "Reads: Customer". */
+  facts?: Fact[];
+  /** Call sequence for this step alone (extension map steps). */
+  sequence?: Sequence;
+}
+
+/** One row of a sequence diagram: a call, a record operation, or a marker on one object's lifeline. */
+export interface SeqMessage {
+  kind: 'event' | 'call' | 'std' | 'record' | 'guard' | 'error' | 'message';
+  from: string;
+  /** Target lifeline (calls and record operations). Same as from for calls within one object. */
+  to?: string;
+  label: string;
+  op?: Op;
+  /** The procedure was already shown earlier in the sequence, so it is not expanded again. */
+  repeat?: boolean;
+  /** Index of the process step this row belongs to (for highlighting while stepping). */
+  step: number;
+}
+
+export interface Sequence {
+  participants: string[];
+  messages: SeqMessage[];
+}
+
+export interface Fact {
+  label: string;
+  text: string;
+  tone?: 'error' | 'warn';
+}
+
+export interface StepNote {
+  title: string;
+  /** One or two sentences. Details go in facts, shown behind "More". */
+  text: string;
+  facts?: Fact[];
+  links?: { label: string; processId: string; step?: number }[];
 }
 
 export interface LayoutNode {
@@ -75,7 +129,7 @@ export interface LayoutNode {
 export interface Process {
   id: string;
   name: string;
-  area: 'Sales' | 'Purchase' | 'Finance' | 'Inventory';
+  area: 'Sales' | 'Purchase' | 'Finance' | 'Inventory' | 'Extensions';
   /** Sub-heading within the area in the sidebar. */
   group: string;
   summary: string;
@@ -83,6 +137,8 @@ export interface Process {
   lanes: string[];
   layout: LayoutNode[];
   steps: Step[];
+  /** Call sequence across the whole process (extension walkthroughs). */
+  sequence?: Sequence;
 }
 
 export interface PlannedProcess {

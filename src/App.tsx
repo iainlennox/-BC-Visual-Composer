@@ -1,5 +1,26 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PLANNED, PROCESSES } from './data/processes';
+import type { Process } from './model';
+import { ExtensionPanel } from './components/ExtensionPanel';
+import { SequenceView, hasSequence, sequenceFor } from './components/SequenceView';
+import type { Nav } from './components/StepPanel';
+import { Splitter } from './components/Splitter';
+import { Legend } from './components/Legend';
+import { GlobalSearch } from './components/GlobalSearch';
+import { ShortcutHelp } from './components/ShortcutHelp';
+import { Logo, WELCOME_KEY, Welcome } from './components/Welcome';
+import { VERSION, resetApp } from './version';
+import { Tour, type TourApi } from './components/Tour';
+import { SourceContext, SourceViewer } from './components/SourceViewer';
+import type { SourceRequest } from './data/source';
+
+/** The process the welcome tour plays. */
+const TOUR_PROCESS = 'sales-order-post';
+import type { CSSProperties } from 'react';
+import { buildExtensions } from './ext/build';
+import { addSources, loadOverlayPref, loadStored, save, saveOverlayPref, toLoaded } from './ext/store';
+import { groupByApp, readDataTransfer, type RawFile } from './ext/load';
+import { validateProcesses } from './data/validate';
 import { FlowCanvas, type FocusMode } from './components/FlowCanvas';
 import { ProcessList } from './components/ProcessList';
 import { StepPanel } from './components/StepPanel';
@@ -10,20 +31,71 @@ import { CATALOG } from './data/catalog';
 const PLAY_MS = 3000;
 const FOCUS_KEY = 'bcvc.focus';
 const FOCUS_CYCLE: FocusMode[] = ['hide', 'fade', 'off'];
+const ROW_MS = 1400;
+const SPEED_KEY = 'bcvc.speed';
+const SPEEDS = [0.5, 1, 2];
+const readSpeed = () => {
+  const v = Number(localStorage.getItem(SPEED_KEY));
+  return SPEEDS.includes(v) ? v : 1;
+};
+// Panel sizes (px) and which panels are open. Remembered between visits.
+const LAYOUT_KEY = 'bcvc.layout';
+interface PanelLayout {
+  side: number;
+  sideOpen: boolean;
+  /** null = automatic: about a third of the window height. */
+  steps: number | null;
+  stepsOpen: boolean;
+  list: number;
+  listOpen: boolean;
+  detail: number;
+}
+const DEFAULT_LAYOUT: PanelLayout = { side: 250, sideOpen: true, steps: null, stepsOpen: true, list: 290, listOpen: true, detail: 380 };
+/** Step panel height when the user hasn't set one: 35% of the window, 200–330 px, so laptops keep a usable diagram. */
+const autoSteps = (winH: number) => Math.round(Math.min(330, Math.max(200, winH * 0.35)));
+const readLayout = (): PanelLayout => {
+  try {
+    const saved = { ...DEFAULT_LAYOUT, ...JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}') };
+    // 330 was the old fixed default, saved without the user choosing it: treat it as automatic.
+    if (saved.steps === 330) saved.steps = null;
+    return saved;
+  } catch {
+    return DEFAULT_LAYOUT;
+  }
+};
+const VIEW_KEY = 'bcvc.view';
+type View = 'diagram' | 'sequence';
+const readView = (): View => (localStorage.getItem(VIEW_KEY) === 'diagram' ? 'diagram' : 'sequence');
 const readFocus = (): FocusMode => {
   const v = localStorage.getItem(FOCUS_KEY) as FocusMode | null;
   return v && FOCUS_CYCLE.includes(v) ? v : 'hide';
 };
 
-function readHash() {
+function readHash(processes: Process[]) {
   const [id, n, objKey, event] = location.hash.slice(1).split('/');
-  const p = PROCESSES.find((x) => x.id === id) ?? PROCESSES[0];
+  const p = processes.find((x) => x.id === id) ?? processes[0];
   const step = Math.min(Math.max(Number(n) || 0, 0), p.steps.length) - 1;
   return { procId: p.id, step, objKey: objKey && CATALOG[objKey] ? objKey : null, event: event || null };
 }
 
 export default function App() {
-  const initial = readHash();
+  // Extensions the user loaded into this browser. Built into extra processes + overlays on the standard ones.
+  const [store, setStore] = useState(loadStored);
+  const [overlays, setOverlays] = useState(loadOverlayPref);
+  const [extError, setExtError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const built = useMemo(() => {
+    const r = buildExtensions(PROCESSES, toLoaded(store.sources), overlays);
+    if (import.meta.env.DEV && store.sources.length) {
+      const problems = validateProcesses(r.processes);
+      if (problems.length) console.error('Extension process problems:\n' + problems.join('\n'));
+    }
+    return r;
+  }, [store, overlays]);
+  const processes = built.processes;
+  useEffect(() => saveOverlayPref(overlays), [overlays]);
+
+  const initial = useMemo(() => readHash(processes), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [procId, setProcId] = useState(initial.procId);
   const [step, setStep] = useState(initial.step);
   const [selected, setSelected] = useState<string | null>(initial.objKey);
@@ -35,23 +107,165 @@ export default function App() {
   const [playing, setPlaying] = useState(false);
   const [focus, setFocus] = useState<FocusMode>(readFocus);
   useEffect(() => localStorage.setItem(FOCUS_KEY, focus), [focus]);
+  // Extension walkthroughs can also be shown as a sequence diagram (calls in order, top to bottom).
+  const [view, setView] = useState<View>(readView);
+  useEffect(() => localStorage.setItem(VIEW_KEY, view), [view]);
+  const [panels, setPanels] = useState(readLayout);
+  useEffect(() => localStorage.setItem(LAYOUT_KEY, JSON.stringify(panels)), [panels]);
+  const setPanel = <K extends keyof PanelLayout>(k: K, v: PanelLayout[K]) => setPanels((p) => ({ ...p, [k]: v }));
+  // Keep room for the diagram (and the step text) whatever the other panels are set to.
+  const [winW, setWinW] = useState(window.innerWidth);
+  const [winH, setWinH] = useState(window.innerHeight);
+  useEffect(() => {
+    const onResize = () => {
+      setWinW(window.innerWidth);
+      setWinH(window.innerHeight);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const MIN_MAIN = 420;
+  const [speed, setSpeed] = useState(readSpeed);
+  useEffect(() => localStorage.setItem(SPEED_KEY, String(speed)), [speed]);
+  /** In the sequence view: the current row (one call), or -1 before the first. */
+  const [row, setRow] = useState(-1);
 
-  const process = PROCESSES.find((p) => p.id === procId)!;
+  const process = processes.find((p) => p.id === procId) ?? processes[0];
   const last = process.steps.length - 1;
+  useEffect(() => {
+    if (process.id !== procId) setProcId(process.id);
+    if (step > last) setStep(last);
+    if (selected && !process.layout.some((n) => n.obj === selected)) setSelected(null);
+  }, [process, procId, step, last, selected]);
 
-  const pick = (id: string) => {
+  // First-visit hint next to Play: gone once dismissed or once the user starts stepping.
+  const [hint, setHint] = useState(() => localStorage.getItem('bcvc.hintDone') !== '1');
+  const dismissHint = () => {
+    setHint(false);
+    localStorage.setItem('bcvc.hintDone', '1');
+  };
+  const firstStep = useRef(`${procId}/${step}`);
+  useEffect(() => {
+    if (hint && `${procId}/${step}` !== firstStep.current) dismissHint();
+  }, [procId, step]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [showKeys, setShowKeys] = useState(false);
+  // Splash on the first visit; reopened from the logo.
+  const [welcome, setWelcome] = useState(() => localStorage.getItem(WELCOME_KEY) !== '1');
+  const closeWelcome = () => {
+    setWelcome(false);
+    localStorage.setItem(WELCOME_KEY, '1');
+  };
+  const [touring, setTouring] = useState(false);
+  const [sourceReq, setSourceReq] = useState<SourceRequest | null>(null);
+  const sourceOpenRef = useRef(false);
+  sourceOpenRef.current = sourceReq !== null;
+  // The tour's demo run: its caption sits at the bottom of the diagram.
+  const [tourRunning, setTourRunning] = useState(false);
+  const startTour = () => {
+    closeWelcome();
+    dismissHint();
+    setSelected(null);
+    setTouring(true);
+  };
+  const welcomeRef = useRef(welcome);
+  welcomeRef.current = welcome;
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const pick = (id: string, at = -1) => {
     setProcId(id);
-    setStep(-1);
+    setStep(at);
     setSelected(null);
     setPlaying(false);
   };
 
+  const loadFiles = async (read: () => Promise<RawFile[]>) => {
+    setExtError(null);
+    try {
+      const groups = groupByApp(await read());
+      if (!groups.length) {
+        setExtError('No AL source found. Pick the extension folder (with app.json and .al files) or a zip of it. A compiled .app only works if it was built with source included.');
+        return;
+      }
+      const sources = addSources(store.sources, groups);
+      const persisted = save(sources);
+      setStore({ sources, persisted });
+      const next = buildExtensions(PROCESSES, toLoaded(sources), overlays);
+      const name = groups[0].manifest ? JSON.parse(groups[0].manifest).name ?? groups[0].name : groups[0].name;
+      const map = next.processes.find((p) => p.area === 'Extensions' && p.group === name && p.id.endsWith('-map'));
+      if (map) pick(map.id);
+      else setExtError(`Loaded ${name}, but found no event subscribers or triggers with code in it, so there is nothing to walk through.`);
+    } catch (e) {
+      setExtError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const removeExtension = (slug: string) => {
+    const loaded = toLoaded(store.sources);
+    const i = loaded.findIndex((l) => l.slug === slug);
+    if (i < 0) return;
+    const sources = store.sources.filter((_, j) => j !== i);
+    setStore({ sources, persisted: save(sources) });
+  };
+
+  // Navigation. In the sequence view, Prev/Next/Play move one call (row) at a time and the step follows
+  // the procedure that row belongs to; otherwise they move one step at a time.
+  const seqMode = view === 'sequence' && hasSequence(process);
+  const found = seqMode ? sequenceFor(process, step) : null;
+  const rows = found?.seq.messages ?? [];
+  const walkRows = seqMode && !!process.sequence; // whole-process sequence (walkthrough)
+  useEffect(() => setRow(-1), [process.id, seqMode]);
+
+  const goStep = (i: number) => {
+    setStep(i);
+    setRow(walkRows && i >= 0 ? process.sequence!.messages.findIndex((m) => m.step === i) : -1);
+  };
+  const goRow = (r: number) => {
+    setRow(r);
+    if (walkRows) setStep(r < 0 ? -1 : rows[r].step);
+  };
+
+  const stepLabel = step < 0 ? 'Overview' : `Step ${step + 1} / ${last + 1}`;
+  const nav: Nav = walkRows
+    ? {
+        canPrev: row > -1,
+        canNext: row < rows.length - 1,
+        prev: () => goRow(row - 1),
+        next: () => goRow(row + 1),
+        label: row < 0 ? 'Overview' : `Call ${row + 1} / ${rows.length} · ${stepLabel}`,
+        unit: 'call',
+      }
+    : seqMode
+      ? {
+          // Extension map: walk the calls inside each step, then move on to the next step.
+          canPrev: row > -1 || step > -1,
+          canNext: row < rows.length - 1 || step < last,
+          prev: () => (row > -1 ? setRow(row - 1) : goStep(step - 1)),
+          next: () => (row < rows.length - 1 ? setRow(row + 1) : goStep(step + 1)),
+          label: row < 0 ? stepLabel : `${stepLabel} · Call ${row + 1} / ${rows.length}`,
+          unit: 'call',
+        }
+      : {
+          canPrev: step > -1,
+          canNext: step < last,
+          prev: () => goStep(step - 1),
+          next: () => goStep(step + 1),
+          label: stepLabel,
+          unit: 'step',
+        };
+  const navRef = useRef(nav);
+  navRef.current = nav;
+  const showKeysRef = useRef(false);
+  showKeysRef.current = showKeys;
+
   const togglePlay = useCallback(() => {
     setPlaying((p) => {
-      if (!p && step >= last) setStep(-1);
+      if (!p && !navRef.current.canNext) {
+        setStep(-1);
+        setRow(-1);
+      }
       return !p;
     });
-  }, [step, last]);
+  }, []);
 
   // Keep #process/step in the URL so a step can be linked to directly.
   useEffect(() => {
@@ -59,69 +273,281 @@ export default function App() {
     history.replaceState(null, '', `#${procId}/${step + 1}${extra}`);
   }, [procId, step, selected, focusEvent]);
 
-  // Auto-advance while playing.
+  // Auto-advance while playing, at the chosen speed.
   useEffect(() => {
     if (!playing) return;
-    if (step >= last) {
+    if (!navRef.current.canNext) {
       setPlaying(false);
       return;
     }
-    const t = setTimeout(() => setStep((s) => s + 1), step < 0 ? 600 : PLAY_MS);
+    const base = navRef.current.unit === 'call' ? ROW_MS : PLAY_MS;
+    const t = setTimeout(() => navRef.current.next(), step < 0 && row < 0 ? 600 : base / speed);
     return () => clearTimeout(t);
-  }, [playing, step, last]);
+  }, [playing, step, row, speed, process.id, seqMode]);
 
   // Keyboard navigation.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input, textarea')) return;
-      if (e.key === 'ArrowRight') setStep((s) => Math.min(last, s + 1));
-      else if (e.key === 'ArrowLeft') setStep((s) => Math.max(-1, s - 1));
-      else if (e.key === ' ') {
+      if (welcomeRef.current || sourceOpenRef.current || (e.target as HTMLElement).closest('input, textarea, .splitter')) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        if (e.key === 'ArrowDown' && navRef.current.unit !== 'call') return;
+        e.preventDefault();
+        setPlaying(false);
+        if (navRef.current.canNext) navRef.current.next();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        if (e.key === 'ArrowUp' && navRef.current.unit !== 'call') return;
+        e.preventDefault();
+        setPlaying(false);
+        if (navRef.current.canPrev) navRef.current.prev();
+      } else if (e.key === ' ') {
         e.preventDefault();
         togglePlay();
-      } else if (e.key === 'Escape') setSelected(null);
+      } else if (e.key === 'Escape') {
+        if (showKeysRef.current) setShowKeys(false);
+        else setSelected(null);
+      } else if (e.key === '?') {
+        setShowKeys((v) => !v);
+      } else if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
       else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey)
         setFocus((f) => FOCUS_CYCLE[(FOCUS_CYCLE.indexOf(f) + 1) % FOCUS_CYCLE.length]);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [last, togglePlay]);
+  }, [togglePlay]);
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <span className="logo">◇</span> BC Visual Composer
+    <SourceContext.Provider value={setSourceReq}>
+    <div
+      className="app"
+      style={
+        {
+          '--side-w': `${panels.side}px`,
+          '--steps-h': `${panels.steps ?? autoSteps(winH)}px`,
+          '--list-w': `${panels.list}px`,
+          '--detail-w': `${panels.detail}px`,
+        } as CSSProperties
+      }
+      onDragOver={(e) => {
+        if (![...e.dataTransfer.types].includes('Files')) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.relatedTarget || !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setDragging(false);
+      }}
+      onDrop={(e) => {
+        if (![...e.dataTransfer.types].includes('Files')) return;
+        e.preventDefault();
+        setDragging(false);
+        const dt = e.dataTransfer;
+        const items = readDataTransfer(dt); // must start reading before the event ends
+        loadFiles(() => items);
+      }}
+    >
+      {dragging && (
+        <div className="drop-overlay">
+          <div>
+            <strong>Drop your extension here</strong>
+            <span>A folder with app.json and .al files, or a .zip of it. It stays in this browser.</span>
+          </div>
         </div>
+      )}
+      <header className="topbar">
+        <button className="brand" onClick={() => setWelcome(true)} title="About BC Visual Composer">
+          <Logo size={22} /> BC Visual Composer
+        </button>
         <div className="crumb">
           {process.area} / <strong>{process.name}</strong>
         </div>
+        <GlobalSearch
+          ref={searchRef}
+          processes={processes}
+          onGo={(id, at, objKey) => {
+            pick(id, at);
+            if (objKey) setSelected(objKey);
+          }}
+        />
+        <button
+          className="reset-btn"
+          title="Forget everything this browser remembers and start fresh"
+          onClick={() => {
+            const n = store.sources.length;
+            const ext = n ? `\n\nThis also removes the ${n} extension${n === 1 ? '' : 's'} you loaded.` : '';
+            if (confirm(`Start fresh? Panel sizes, settings and where you were are cleared, and the welcome screen shows again.${ext}`)) resetApp();
+          }}
+        >
+          ↺ Reset
+        </button>
+        <button className="keys-btn" onClick={() => setShowKeys(true)} title="Keyboard shortcuts (?)">
+          ?
+        </button>
       </header>
+      {showKeys && <ShortcutHelp onClose={() => setShowKeys(false)} />}
+      {welcome && <Welcome onClose={closeWelcome} onTour={startTour} />}
+      {touring && (
+        <Tour
+          onClose={() => {
+            setTouring(false);
+            setTourRunning(false);
+          }}
+          api={{
+            show: (at) => {
+              setPanels((p) => ({ ...p, sideOpen: true, stepsOpen: true, listOpen: true }));
+              if (procId !== TOUR_PROCESS || step !== at) pick(TOUR_PROCESS, at);
+            },
+            run: () => {
+              setTourRunning(true);
+              pick(TOUR_PROCESS, -1);
+              setPlaying(true);
+            },
+            togglePlay,
+            playing,
+            step,
+            stepCount: process.steps.length,
+            stepTitle: process.steps[step]?.title ?? '',
+            processName: process.name,
+          } satisfies TourApi}
+        />
+      )}
 
       <div className="body">
-        <ProcessList processes={PROCESSES} planned={PLANNED} activeId={procId} onPick={pick} />
+        {panels.sideOpen ? (
+        <>
+        <div className="side">
+        <ProcessList
+          processes={processes}
+          planned={PLANNED}
+          activeId={process.id}
+          onPick={pick}
+          extensions={
+            <ExtensionPanel
+              summaries={built.summaries}
+              persisted={store.persisted}
+              overlays={overlays}
+              onOverlays={setOverlays}
+              error={extError}
+              onLoad={loadFiles}
+              onRemove={removeExtension}
+            />
+          }
+        />
+        </div>
+        <Splitter
+          dir="col"
+          label="the sidebar"
+          value={panels.side}
+          min={180}
+          max={Math.max(180, Math.min(520, winW - (selected ? panels.detail : 0) - MIN_MAIN))}
+          sign={1}
+          onChange={(v) => setPanel('side', v)}
+          onToggle={() => setPanel('sideOpen', false)}
+          icon="‹"
+        />
+        </>
+        ) : (
+          <button className="side-rail" onClick={() => setPanel('sideOpen', true)} title="Show the sidebar (processes and your extensions)">
+            <span>›</span>
+            <span className="side-rail-label">Processes</span>
+          </button>
+        )}
 
         <main className="main">
           <div className="canvas">
-            <FlowCanvas process={process} step={step} selected={selected} onSelect={select} focus={focus} onFocusChange={setFocus} />
+            {hasSequence(process) && (
+              <div className="view-toggle" role="group" aria-label="View">
+                <button className={view === 'sequence' ? 'on' : ''} onClick={() => setView('sequence')} title="Calls in the order they happen, top to bottom">
+                  Sequence
+                </button>
+                <button className={view === 'diagram' ? 'on' : ''} onClick={() => setView('diagram')} title="Which objects are involved and how they connect">
+                  Diagram
+                </button>
+              </div>
+            )}
+            {hasSequence(process) && view === 'sequence' ? (
+              <SequenceView
+                process={process}
+                step={step}
+                row={row}
+                selected={selected}
+                onSelect={select}
+                onRow={(i) => {
+                  setPlaying(false);
+                  goRow(i);
+                }}
+              />
+            ) : (
+              <FlowCanvas process={process} step={step} selected={selected} onSelect={select} focus={focus} onFocusChange={setFocus} reserveBottom={tourRunning ? 140 : 0} />
+            )}
+            <Legend raised={hasSequence(process) && view === 'sequence'} />
           </div>
+          <Splitter
+            dir="row"
+            label="the step panel"
+            value={panels.steps ?? autoSteps(winH)}
+            min={140}
+            max={Math.max(200, winH - 260)}
+            sign={-1}
+            collapsed={!panels.stepsOpen}
+            onChange={(v) => setPanel('steps', v)}
+            onToggle={() => setPanel('stepsOpen', !panels.stepsOpen)}
+            icon={panels.stepsOpen ? '▾' : '▴'}
+          />
           <StepPanel
+            hint={hint && !welcome && !touring}
+            onDismissHint={dismissHint}
+            collapsed={!panels.stepsOpen}
+            listOpen={panels.listOpen}
+            onToggleList={() => setPanel('listOpen', !panels.listOpen)}
+            listSplitter={
+              <Splitter
+                dir="col"
+                label="the step list"
+                value={panels.list}
+                min={180}
+                max={Math.max(180, Math.min(560, winW - (panels.sideOpen ? panels.side : 26) - (selected ? panels.detail : 0) - 380))}
+                sign={1}
+                onChange={(v) => setPanel('list', v)}
+                onToggle={() => setPanel('listOpen', false)}
+                icon="‹"
+              />
+            }
             process={process}
             step={step}
             playing={playing}
             onStep={(i) => {
               setPlaying(false);
-              setStep(i);
+              goStep(i);
             }}
+            nav={nav}
+            speed={speed}
+            onSpeed={setSpeed}
             onTogglePlay={togglePlay}
             onSelectObj={select}
             onOpenEvent={(key, ev) => {
               setSelected(key);
               setFocusEvent(ev);
             }}
+            onOpenProcess={pick}
           />
         </main>
 
+        {selected && (
+          <Splitter
+            dir="col"
+            label="the details panel"
+            value={panels.detail}
+            min={280}
+            max={Math.max(280, Math.min(760, winW - (panels.sideOpen ? panels.side : 26) - MIN_MAIN))}
+            sign={-1}
+            onChange={(v) => setPanel('detail', v)}
+            onToggle={() => select(null)}
+            icon="›"
+          />
+        )}
         {selected && (
           <NodeDetail
             process={process}
@@ -130,14 +556,20 @@ export default function App() {
             focusEvent={focusEvent}
             onJump={(i) => {
               setPlaying(false);
-              setStep(i);
+              goStep(i);
             }}
           />
         )}
       </div>
 
       <footer className="statusbar">
+        <span className="version">v{VERSION}</span>
         <span><span className="dot" /> Static model</span>
+        {store.sources.length > 0 && (
+          <span title="Loaded from your files. Kept only in this browser; nothing is uploaded.">
+            {store.sources.length} extension{store.sources.length === 1 ? '' : 's'} loaded locally
+          </span>
+        )}
         <span>Objects &amp; events verified against Microsoft Learn ({LEARN_GENERATED})</span>
         <span className="right">{process.steps.length} steps · {process.layout.length} objects</span>
         <span className="credit">
@@ -145,6 +577,8 @@ export default function App() {
           <a href="https://notes.lennoxfamily.net" target="_blank" rel="noopener noreferrer">notes.lennoxfamily.net</a>
         </span>
       </footer>
+      {sourceReq && <SourceViewer req={sourceReq} onClose={() => setSourceReq(null)} />}
     </div>
+    </SourceContext.Provider>
   );
 }

@@ -1,6 +1,6 @@
 # Microsoft Learn verification
 
-Generated 2026-12-07 from <https://learn.microsoft.com/en-us/dynamics365/business-central/application/> by `scripts/learn_sync.py`.
+Generated 2026-12-10 from <https://learn.microsoft.com/en-us/dynamics365/business-central/application/> by `scripts/learn_sync.py`.
 
 **96 objects, 110 event references, 0 problems.**
 

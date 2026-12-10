@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { obj } from '../data/catalog';
 import { appLabel, learnInfo, loadEvents, permWords, subscriberStub, type LearnEvent } from '../data/learn';
+import { lineSourceReq, lineUrl, loadEventLines } from '../data/source';
+import { useOpenSource } from './SourceViewer';
 
 interface Props {
   objKey: string;
@@ -12,6 +14,8 @@ export function LearnPanel({ objKey, focusEvent }: Props) {
   const o = obj(objKey);
   const info = learnInfo(objKey);
   const [events, setEvents] = useState<LearnEvent[] | null>(null);
+  const [lines, setLines] = useState<Record<string, number>>({});
+  const openSource = useOpenSource();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -22,6 +26,7 @@ export function LearnPanel({ objKey, focusEvent }: Props) {
     setQuery('');
     setOpen(null);
     if (info?.eventCount) loadEvents(objKey).then(setEvents);
+    loadEventLines(objKey).then(setLines);
   }, [objKey, info?.eventCount]);
 
   useEffect(() => {
@@ -97,9 +102,21 @@ export function LearnPanel({ objKey, focusEvent }: Props) {
                   <div className="ev-body">
                     {e.description && <p>{e.description}</p>}
                     <pre>{e.signature}</pre>
-                    <button className="copy" onClick={() => copy(e)}>
-                      {copied === e.name ? '✓ Copied' : 'Copy subscriber'}
-                    </button>
+                    <div className="ev-actions">
+                      <button className="copy" onClick={() => copy(e)}>
+                        {copied === e.name ? '✓ Copied' : 'Copy subscriber'}
+                      </button>
+                      {lines[e.name] && (
+                        <>
+                          <button className="src-link" onClick={() => openSource(lineSourceReq(objKey, lines[e.name], e.name)!)} title="Show where the event is declared in Microsoft's source">
+                            {'</>'} Source, line {lines[e.name]}
+                          </button>
+                          <a className="src-link muted-link" href={lineUrl(objKey, lines[e.name])} target="_blank" rel="noreferrer" title="Open on github.com">
+                            GitHub ↗
+                          </a>
+                        </>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

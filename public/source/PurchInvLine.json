@@ -1,0 +1,1 @@
+{"events":{"OnAfterCalcQty":1125,"OnAfterInitFromPurchLine":1130,"OnBeforeShowDeferrals":1135,"OnGetItemLedgEntriesOnBeforeTempItemLedgEntryInsert":1140,"OnBeforeSetSecurityFilterOnRespCenter":1145,"OnGetItemLedgEntryOnShouldExit":1150,"OnAfterGetVATPct":1155,"OnAfterCalcReceivedPurchNotReturned":1160,"OnIsProdOrder":1165,"OnAfterIsCancellationSupported":1170}}

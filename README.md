@@ -48,6 +48,7 @@ npm install
 npm run dev      # http://localhost:3000
 npm run check    # validate process data (unknown objects, layout overlaps, G/L balance)
 npm run learn    # verify every object ID/name and event name against Microsoft Learn, refresh official metadata
+npm run source   # find every object and event in Microsoft's AL source (microsoft/BCApps) for "View source" links
 ```
 
 Keys: `←` `→` step, `Space` play/pause, `Esc` closes the detail panel. The URL (`#sales-order-post/7`) links to a specific step.
@@ -61,8 +62,37 @@ Keys: `←` `→` step, `Space` play/pause, `Esc` closes the detail panel. The U
 | `src/data/processes/<area>/*.ts` | One file per process: lane layout + ordered steps |
 | `src/data/processes/{sales,purchase}/common.ts` | Shared lanes and sample G/L accounts so scenarios stay consistent (and reference each other) |
 | `src/data/validate.ts` | Data checks (also logged to the browser console in dev) |
+| `src/ext/` | Loaded extensions: AL reader (`parseAL.ts`), file/zip loading (`load.ts`), generated processes and overlays (`build.ts`), local storage (`store.ts`) |
 | `src/state.ts` | Works out node and edge state (future / active / done) for the current step |
 | `src/components/` | React Flow canvas, step panel, process list, object detail drawer |
+
+## Load your own extension
+
+You can see how a custom extension plugs into Business Central without adding it to this app. In the sidebar, under
+**Your extensions**, choose **Load folder…** and pick the extension's folder (the one with `app.json`). You can also choose
+**Zip / files…** for a `.zip` of the source, or drag either onto the page.
+
+- **It stays on your machine.** The AL source is read in your browser and kept in its local storage, so it is still there
+  next time. Nothing is uploaded. Click **×** to remove it. Other people using the site never see it.
+- **Extension map.** One step for each place where standard BC hands control to the extension (each event subscriber, and
+  each trigger in a page or table extension), showing what it calls and which tables it reads and writes.
+- **Walkthroughs.** For each entry point there is a step-by-step process that follows the code's calls in order. It shows
+  early-exit guards, record reads and writes (temporary records are called out), calls into standard code, messages, and
+  errors that can stop the transaction.
+- **Hooks on standard processes.** Where an extension subscribes to an event the built-in processes use (for example
+  `Sales-Post` `OnBeforePostSalesDoc`), that step gets an **EXT** marker. The subscriber appears in an *Extensions* lane,
+  with a link to its walkthrough. You can turn this off.
+
+The diagrams come from a lightweight static reading of the AL, not a compiler. They show what the code *can* do, not
+which branches run, and procedures that only return a value are folded into their caller. A compiled `.app` only works if
+it was built with source included, so load the source folder where you can. `.alpackages` and other dependency folders are
+skipped.
+
+To check what gets generated from the command line:
+
+```bash
+npm run ext-check -- ../my-extension --verbose
+```
 
 ### Adding a process
 
@@ -89,6 +119,38 @@ and `python3 scripts/learn_lookup.py codeunit "Sales Post Invoice" --events` hel
 
 In the app, every object's detail panel shows the Learn data, and each event has a **Copy subscriber** button that
 generates an `[EventSubscriber]` stub from the real signature.
+
+## Weekly check
+
+`.github/workflows/docs-check.yml` runs every Monday at 06:00 UTC (and on demand from the Actions tab). It runs
+`scripts/weekly_check.py`, which re-reads Microsoft Learn and the BCApps source and runs `npm run check`:
+
+- **Everything still matches:** the refreshed data (the footer's "verified" date, descriptions, event lists, source
+  line numbers) is committed to `main` and deployed.
+- **Something changed at Microsoft** (an object renamed, an event removed): nothing is committed and an issue labelled
+  `docs-drift` lists what to fix, with Learn's "did you mean" suggestions. The next passing run closes it.
+- **The check couldn't run** (network, a crash): nothing is committed and the issue says so.
+
+Run the same check locally with `python3 -I scripts/weekly_check.py` (report in `.cache/weekly-report.md`).
+
+## Links to Microsoft's source
+
+Microsoft publishes the Base Application, Business Foundation and System Application source in
+[microsoft/BCApps](https://github.com/microsoft/BCApps). `npm run source` (`scripts/source_sync.py`, standard library
+plus `git`) takes a shallow, sparse clone of just those folders into `.cache/bcapps` (about 250 MB), then:
+
+- finds each catalog object's `.al` file by its `codeunit 81 "…"` header and checks the name matches;
+- finds the line where each referenced event is declared and the first line where it is raised;
+- writes `src/data/source.generated.json` (bundled) and `public/source/<key>.json` (the line of every event an
+  object declares, lazy-loaded), and exits non-zero if anything can't be found.
+
+Links are pinned to the commit the clone is at, so line numbers stay right as Microsoft changes the code. Use
+`--refresh` to move to the latest `main`, then re-run `npm run check`. In the app, the detail panel has
+**View source**, a step's integration events have **raised here** and **declared**, and each event in the Learn list
+has **Source, line N**. These open an in-app viewer (`src/components/SourceViewer.tsx`) that fetches the file from
+`raw.githubusercontent.com` (GitHub pages can't be framed; the raw files allow cross-origin fetches), highlights AL,
+scrolls to and marks the lines, and has find-in-file and **Open on GitHub**. A small **GitHub ↗** link sits next to
+each one for anyone who'd rather go straight there.
 
 What is *not* verified by Learn: the step order, which codeunit calls which, and the sample data. These are a teaching model
 built from how Base Application posting works. The declared permissions on each codeunit are a useful cross-check.
