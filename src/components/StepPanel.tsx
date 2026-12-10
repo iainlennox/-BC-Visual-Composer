@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import type { Process, RecordSample, StepNote } from '../model';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Fact, Process, RecordSample, StepNote } from '../model';
 import { obj } from '../data/catalog';
 import { OpBadge } from './OpBadge';
 import { parseEventRef } from '../data/learn';
@@ -25,6 +25,9 @@ interface Props {
   step: number;
   playing: boolean;
   onStep: (i: number) => void;
+  /** Show the one-time "how to use this" bubble next to Play. */
+  hint: boolean;
+  onDismissHint: () => void;
   /** Only the toolbar is shown. */
   collapsed: boolean;
   listOpen: boolean;
@@ -40,7 +43,7 @@ interface Props {
   onOpenProcess: (id: string, step?: number) => void;
 }
 
-export function StepPanel({ process, step, playing, onStep, collapsed, listOpen, onToggleList, listSplitter, nav, speed, onSpeed, onTogglePlay, onSelectObj, onOpenEvent, onOpenProcess }: Props) {
+export function StepPanel({ process, step, playing, onStep, hint, onDismissHint, collapsed, listOpen, onToggleList, listSplitter, nav, speed, onSpeed, onTogglePlay, onSelectObj, onOpenEvent, onOpenProcess }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     listRef.current?.querySelector('.step-item.active')?.scrollIntoView({ block: 'nearest' });
@@ -86,6 +89,13 @@ export function StepPanel({ process, step, playing, onStep, collapsed, listOpen,
             </button>
           )}
           <button onClick={nav.prev} disabled={!nav.canPrev} title={nav.unit === 'call' ? 'Previous call' : 'Previous step'}>◀ Prev</button>
+          {hint && (
+            <div className="hint-bubble" role="note">
+              <strong>New here?</strong> Press <b>Play</b> or <kbd>→</kbd> to walk through the posting one step at a time. Click any box for details,
+              and press <kbd>?</kbd> for shortcuts.
+              <button onClick={onDismissHint}>Got it</button>
+            </div>
+          )}
           <button className="primary" onClick={onTogglePlay}>{playing ? '❚❚ Pause' : '▶ Play'}</button>
           <button onClick={nav.next} disabled={!nav.canNext} title={nav.unit === 'call' ? 'Next call' : 'Next step'}>Next ▶</button>
           <span className="step-counter">{nav.label}</span>
@@ -97,7 +107,7 @@ export function StepPanel({ process, step, playing, onStep, collapsed, listOpen,
             ))}
           </span>
           <span className="kbd-hint">
-            {nav.unit === 'call' ? '← → or ↑ ↓ one call at a time' : '← → to step'} · Space to play{nav.unit === 'call' ? '' : ' · F to change focus'}
+            {nav.unit === 'call' ? '← → or ↑ ↓ one call at a time' : '← → to step'} · Space to play · <kbd>?</kbd> all shortcuts
           </span>
         </div>
 
@@ -133,6 +143,7 @@ export function StepPanel({ process, step, playing, onStep, collapsed, listOpen,
             </h2>
             {cur.condition && <div className="condition">◆ {cur.condition}</div>}
             <p>{cur.narrative}</p>
+            {cur.facts && cur.facts.length > 0 && <Facts facts={cur.facts} />}
             {cur.notes?.map((n, i) => <Note key={i} note={n} onOpenProcess={onOpenProcess} />)}
 
             <div className="touch-grid">
@@ -147,7 +158,12 @@ export function StepPanel({ process, step, playing, onStep, collapsed, listOpen,
                       {{ table: 'T', codeunit: 'CU', report: 'R', page: 'P' }[o.kind]}
                       {o.id || ''}
                     </span>
-                    {t.detail && <span className="touch-detail">{t.detail}</span>}
+                    {t.detail && (
+                      <span className={`touch-detail ${isConditional(t.detail) ? 'cond' : ''}`} title={isConditional(t.detail) ? 'Only happens in some setups' : undefined}>
+                        {isConditional(t.detail) && '◆ '}
+                        {t.detail}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -177,13 +193,38 @@ export function StepPanel({ process, step, playing, onStep, collapsed, listOpen,
   );
 }
 
+/** "only if Status = Open", "if Calc. Inv. Discount is enabled"… things that don't always happen. */
+export const isConditional = (detail: string) => /\b(only (if|when)|if|when|unless)\b/i.test(detail);
+
+function Facts({ facts }: { facts: Fact[] }) {
+  return (
+    <dl className="facts">
+      {facts.map((f, i) => (
+        <div key={i} className={`fact ${f.tone ? `tone-${f.tone}` : ''}`}>
+          <dt>{f.label}</dt>
+          <dd>{f.text}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function Note({ note, onOpenProcess }: { note: StepNote; onOpenProcess: (id: string, step?: number) => void }) {
+  const [more, setMore] = useState(false);
   return (
     <div className="ext-note">
       <div className="ext-note-title">
         <span className="ext-tag">EXT</span> {note.title}
       </div>
-      <p>{note.text}</p>
+      <p>
+        {note.text}
+        {note.facts && note.facts.length > 0 && (
+          <button className="more" onClick={() => setMore(!more)} aria-expanded={more}>
+            {more ? 'Less' : 'More'}
+          </button>
+        )}
+      </p>
+      {more && note.facts && <Facts facts={note.facts} />}
       {note.links && (
         <div className="ext-note-links">
           {note.links.map((l, i) => (

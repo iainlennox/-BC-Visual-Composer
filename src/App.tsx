@@ -5,6 +5,9 @@ import { ExtensionPanel } from './components/ExtensionPanel';
 import { SequenceView, hasSequence, sequenceFor } from './components/SequenceView';
 import type { Nav } from './components/StepPanel';
 import { Splitter } from './components/Splitter';
+import { Legend } from './components/Legend';
+import { GlobalSearch } from './components/GlobalSearch';
+import { ShortcutHelp } from './components/ShortcutHelp';
 import type { CSSProperties } from 'react';
 import { buildExtensions } from './ext/build';
 import { addSources, loadOverlayPref, loadStored, save, saveOverlayPref, toLoaded } from './ext/store';
@@ -127,6 +130,19 @@ export default function App() {
     if (selected && !process.layout.some((n) => n.obj === selected)) setSelected(null);
   }, [process, procId, step, last, selected]);
 
+  // First-visit hint next to Play: gone once dismissed or once the user starts stepping.
+  const [hint, setHint] = useState(() => localStorage.getItem('bcvc.hintDone') !== '1');
+  const dismissHint = () => {
+    setHint(false);
+    localStorage.setItem('bcvc.hintDone', '1');
+  };
+  const firstStep = useRef(`${procId}/${step}`);
+  useEffect(() => {
+    if (hint && `${procId}/${step}` !== firstStep.current) dismissHint();
+  }, [procId, step]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [showKeys, setShowKeys] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+
   const pick = (id: string, at = -1) => {
     setProcId(id);
     setStep(at);
@@ -210,6 +226,8 @@ export default function App() {
         };
   const navRef = useRef(nav);
   navRef.current = nav;
+  const showKeysRef = useRef(false);
+  showKeysRef.current = showKeys;
 
   const togglePlay = useCallback(() => {
     setPlaying((p) => {
@@ -256,7 +274,16 @@ export default function App() {
       } else if (e.key === ' ') {
         e.preventDefault();
         togglePlay();
-      } else if (e.key === 'Escape') setSelected(null);
+      } else if (e.key === 'Escape') {
+        if (showKeysRef.current) setShowKeys(false);
+        else setSelected(null);
+      } else if (e.key === '?') {
+        setShowKeys((v) => !v);
+      } else if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
       else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey)
         setFocus((f) => FOCUS_CYCLE[(FOCUS_CYCLE.indexOf(f) + 1) % FOCUS_CYCLE.length]);
     };
@@ -307,7 +334,19 @@ export default function App() {
         <div className="crumb">
           {process.area} / <strong>{process.name}</strong>
         </div>
+        <GlobalSearch
+          ref={searchRef}
+          processes={processes}
+          onGo={(id, at, objKey) => {
+            pick(id, at);
+            if (objKey) setSelected(objKey);
+          }}
+        />
+        <button className="keys-btn" onClick={() => setShowKeys(true)} title="Keyboard shortcuts (?)">
+          ?
+        </button>
       </header>
+      {showKeys && <ShortcutHelp onClose={() => setShowKeys(false)} />}
 
       <div className="body">
         {panels.sideOpen ? (
@@ -377,6 +416,7 @@ export default function App() {
             ) : (
               <FlowCanvas process={process} step={step} selected={selected} onSelect={select} focus={focus} onFocusChange={setFocus} />
             )}
+            <Legend raised={hasSequence(process) && view === 'sequence'} />
           </div>
           <Splitter
             dir="row"
@@ -391,6 +431,8 @@ export default function App() {
             icon={panels.stepsOpen ? '▾' : '▴'}
           />
           <StepPanel
+            hint={hint}
+            onDismissHint={dismissHint}
             collapsed={!panels.stepsOpen}
             listOpen={panels.listOpen}
             onToggleList={() => setPanel('listOpen', !panels.listOpen)}

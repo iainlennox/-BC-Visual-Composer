@@ -81,6 +81,8 @@ export interface Step {
   condition?: string;
   /** Notes added by loaded extensions (where they hook in, links to their own walkthrough). */
   notes?: StepNote[];
+  /** Short labelled facts shown under the narrative (generated steps), e.g. "Reads: Customer". */
+  facts?: Fact[];
   /** Call sequence for this step alone (extension map steps). */
   sequence?: Sequence;
 }
@@ -104,9 +106,17 @@ export interface Sequence {
   messages: SeqMessage[];
 }
 
+export interface Fact {
+  label: string;
+  text: string;
+  tone?: 'error' | 'warn';
+}
+
 export interface StepNote {
   title: string;
+  /** One or two sentences. Details go in facts, shown behind "More". */
   text: string;
+  facts?: Fact[];
   links?: { label: string; processId: string; step?: number }[];
 }
 

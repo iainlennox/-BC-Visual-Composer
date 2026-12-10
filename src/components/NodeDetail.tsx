@@ -3,6 +3,7 @@ import { obj } from '../data/catalog';
 import { stepsTouching } from '../state';
 import { OpBadge } from './OpBadge';
 import { LearnPanel } from './LearnPanel';
+import { isConditional } from './StepPanel';
 
 interface Props {
   process: Process;
@@ -63,7 +64,8 @@ export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Pro
             <span>{u.title}</span>
             {u.touches.map((t, j) => (
               <span key={j} className="use-touch">
-                <OpBadge op={t.op} long /> {t.detail}
+                <OpBadge op={t.op} long />{' '}
+                {t.detail && <span className={isConditional(t.detail) ? 'cond' : ''}>{isConditional(t.detail) && '◆ '}{t.detail}</span>}
               </span>
             ))}
           </span>

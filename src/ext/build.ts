@@ -2,7 +2,7 @@
 // generated processes (one walkthrough per entry point, plus an extension map) and overlays that
 // mark where the extension hooks into the built-in standard processes.
 
-import type { BCObject, Category, Flow, LayoutNode, ObjectKind, Op, Process, SeqMessage, Sequence, Step, StepNote, Touch } from '../model';
+import type { BCObject, Category, Fact, Flow, LayoutNode, ObjectKind, Op, Process, SeqMessage, Sequence, Step, StepNote, Touch } from '../model';
 import { CATALOG } from '../data/catalog';
 import { parseEventRef } from '../data/learn';
 import type { ALObject, ParsedExtension, Procedure } from './parseAL';
@@ -255,13 +255,23 @@ function describeTrace(ctx: ExtContext, entry: Entry) {
       if (a.kind === 'message') messages.push(a.text);
     }
   const objs = uniq(entry.trace.map((t) => t.o.name));
-  const parts = [end(`Runs ${entry.trace.length} procedure${entry.trace.length === 1 ? '' : 's'} across ${list(objs)}`)];
-  if (entry.p.guards.length) parts.push(`Exits straight away if: ${entry.p.guards.join('; ')}.`);
-  if (writes.length) parts.push(end(`It ${list(uniq(writes))}`));
-  if (errors.length) parts.push(`It can stop the transaction with an error: “${errors[0]}”`);
-  if (messages.length) parts.push(`It shows ${messages.length} message${messages.length === 1 ? '' : 's'} to the user (e.g. “${messages[0]}”).`);
-  return { text: parts.join(' '), blocks: errors.length > 0 };
+  // One sentence that says what matters most; the rest goes in labelled facts.
+  let lead = errors.length
+    ? 'Can stop the transaction with an error.'
+    : writes.length
+      ? end(`Changes data: it ${list(uniq(writes))}`)
+      : 'Doesn’t write to any tables itself.';
+  if (messages.length) lead += ` Shows ${messages.length} message${messages.length === 1 ? '' : 's'} to the user.`;
+  const facts: Fact[] = [];
+  if (entry.p.guards.length) facts.push({ label: 'Exits early if', text: entry.p.guards.join(' · ') });
+  if (writes.length) facts.push({ label: 'Writes', text: cap(list(uniq(writes))) });
+  if (errors.length) facts.push({ label: 'Error', text: `“${errors[0]}”`, tone: 'error' });
+  if (messages.length) facts.push({ label: 'Messages', text: messages.map((m) => `“${m}”`).join(' '), tone: 'warn' });
+  facts.push({ label: 'Runs', text: `${entry.trace.length} procedure${entry.trace.length === 1 ? '' : 's'} in ${list(objs)}` });
+  return { lead, facts, blocks: errors.length > 0 };
 }
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function stepFor(ctx: ExtContext, t: TraceStep, layout: Layout, isEntry: boolean): Step | null {
   const selfKey = ctx.key(t.o);
@@ -312,21 +322,24 @@ function stepFor(ctx: ExtContext, t: TraceStep, layout: Layout, isEntry: boolean
   const substantial = isEntry || reads.length || writes.length || errors.length || messages.length || sb.touches.some((x) => x.obj !== selfKey);
   if (!substantial) return null;
 
+  // Narrative: who wrote it (the code's own comments) and where we came from. The rest are facts.
   const n: string[] = [];
   if (isEntry && t.o.description) n.push(t.o.description);
   if (t.p.comment) n.push(t.p.comment);
   if (t.caller && !isEntry) n.push(`Called from ${t.caller.o === t.o ? t.caller.p.name : procIn(t.caller.p.name, t.caller.o.name)}.`);
-  if (t.p.guards.length) n.push(`Exits early if: ${t.p.guards.join('; ')}.`);
-  if (reads.length) n.push(end(`Reads ${list(uniq(reads))}`));
-  if (writes.length) n.push(end(`It ${list(uniq(writes))}`));
-  if (temps.length) n.push(`Works with a temporary (in-memory) ${list(uniq(temps))}, which is not saved to the database.`);
-  if (calls.length) n.push(end(`Calls ${list(uniq(calls))}`));
-  if (messages.length) n.push(`Shows a message: ${messages.map((m) => `“${m}”`).join(' ')}`);
-  if (errors.length) n.push(`Raises an error: “${errors[0]}”`);
+  const facts: Fact[] = [];
+  if (t.p.guards.length) facts.push({ label: 'Exits early if', text: t.p.guards.join(' · ') });
+  if (reads.length) facts.push({ label: 'Reads', text: list(uniq(reads)) });
+  if (writes.length) facts.push({ label: 'Writes', text: cap(list(uniq(writes))) });
+  if (temps.length) facts.push({ label: 'Temporary', text: `${list(uniq(temps))} (in memory only, not saved)` });
+  if (calls.length) facts.push({ label: 'Calls', text: list(uniq(calls)) });
+  if (messages.length) facts.push({ label: 'Message', text: messages.map((m) => `“${m}”`).join(' '), tone: 'warn' });
+  if (errors.length) facts.push({ label: 'Error', text: `“${errors[0]}”`, tone: 'error' });
 
   return {
     title: `${t.p.name} (${t.o.name})`,
     narrative: n.join(' ') || `${t.p.name} runs.`,
+    facts,
     touches: sb.touches,
     flows: sb.flows,
     condition: errors.length ? 'Can stop the transaction with an error (it is rolled back)' : undefined,
@@ -514,7 +527,7 @@ function entryProcess(ctx: ExtContext, e: Entry, hooks: ReturnType<typeof placeH
     name: e.processName,
     area: 'Extensions',
     group: name,
-    summary: `What ${name} does when ${e.p.subscribes ? `"${e.sourceLabel}" raises ${e.event}` : `"${e.sourceLabel}" runs ${e.event}`}. ${summary.text}`,
+    summary: `What ${name} does when ${e.p.subscribes ? `"${e.sourceLabel}" raises ${e.event}` : `"${e.sourceLabel}" runs ${e.event}`}. ${summary.lead}`,
     scenario: `Generated in your browser from the extension's AL source (${e.o.file}). The steps follow the code's calls in order. They say what the code does, not why, and they don't evaluate conditions: a step may be skipped at run time.`,
     lanes,
     layout: nodes,
@@ -538,7 +551,8 @@ function mapProcess(ctx: ExtContext, entries: Entry[], built: Process[]): Proces
     const d = describeTrace(ctx, e);
     return {
       title: e.processName,
-      narrative: d.text,
+      narrative: d.lead,
+      facts: d.facts,
       touches: sb.touches,
       flows: sb.flows,
       // No `condition` here: it would colour the whole call chain amber. The text says it can error.
@@ -587,7 +601,8 @@ function overlay(p: Process, placements: Placement[], ctx: (e: Entry) => ExtCont
     const d = describeTrace(c, pl.entry);
     s.notes.push({
       title: `${pl.ext} hooks in here`,
-      text: `${pl.entry.o.name} subscribes to ${pl.entry.event}. ${d.text}`,
+      text: `${pl.entry.o.name} subscribes to ${pl.entry.event}. ${d.lead}`,
+      facts: d.facts,
       links: [{ label: 'Step through the extension code', processId: pl.entry.processId }],
     });
   }
