@@ -34,6 +34,11 @@ const VERB: Record<string, string> = { R: 'reads', I: 'inserts into', M: 'modifi
 
 /** One row in plain words, for the caption under the diagram. */
 function describe(m: SeqMessage, name: (k: string) => string): string {
+  // Names like "Cycle Mgt." already end in a full stop.
+  return describeRaw(m, name).replace(/\.\.(\s|$)/g, '.$1');
+}
+
+function describeRaw(m: SeqMessage, name: (k: string) => string): string {
   const from = name(m.from);
   const to = m.to ? name(m.to) : '';
   switch (m.kind) {
@@ -171,7 +176,7 @@ export function SequenceView({ process, step, row, selected, onSelect, onRow }: 
                   </text>
                 </>
               ) : (
-                <Arrow x1={x1} x2={x(m.to)} y={y} colour={colour} label={`${m.label}${m.repeat ? ' (again)' : ''}`} op={m.op} />
+                <Arrow x1={x1} x2={x(m.to)} y={y} colour={colour} label={`${m.label}${m.repeat ? ' (again)' : ''}`} op={m.op} current={st === 'current' && row >= 0} />
               )}
             </g>
           );
@@ -180,10 +185,10 @@ export function SequenceView({ process, step, row, selected, onSelect, onRow }: 
     </div>
     <div className={`seq-caption ${cur ? `k-${cur.kind}` : ''}`}>
       {cur ? (
-        <>
+        <span className="seq-caption-body" key={`${process.id}-${row}`}>
           <span className="seq-caption-no">{row + 1}</span>
           <span>{describe(cur, shortName)}</span>
-        </>
+        </span>
       ) : (
         <span className="muted">
           Press <b>Next</b> (or → / ↓) to go through the calls one at a time, at your own pace. Click any row to jump to it.
@@ -194,12 +199,22 @@ export function SequenceView({ process, step, row, selected, onSelect, onRow }: 
   );
 }
 
-function Arrow({ x1, x2, y, colour, label, op }: { x1: number; x2: number; y: number; colour: string; label: string; op?: string }) {
+function Arrow({ x1, x2, y, colour, label, op, current }: { x1: number; x2: number; y: number; colour: string; label: string; op?: string; current: boolean }) {
   const dir = x2 > x1 ? 1 : -1;
   const mid = (x1 + x2) / 2;
   return (
     <>
-      <line className={`seq-line c-${colour}`} x1={x1 + dir * 3} x2={x2 - dir * 4} y1={y} y2={y} markerEnd={`url(#seq-arrow-${colour})`} />
+      {/* pathLength=1 lets CSS "draw" the current arrow from caller to target. */}
+      <line
+        className={`seq-line c-${colour}`}
+        x1={x1 + dir * 3}
+        x2={x2 - dir * 4}
+        y1={y}
+        y2={y}
+        markerEnd={`url(#seq-arrow-${colour})`}
+        pathLength={current ? 1 : undefined}
+      />
+      {current && <circle className={`seq-token c-${colour}`} cx={x1} cy={y} r={4} style={{ ['--dx' as string]: `${x2 - x1}px` }} />}
       <text className="seq-label" x={mid} y={y - 5} textAnchor="middle">
         {op && <tspan className={`seq-op op-${op}`}>{op} </tspan>}
         {label}

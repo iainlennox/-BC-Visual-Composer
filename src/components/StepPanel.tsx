@@ -127,7 +127,7 @@ export function StepPanel({ process, step, playing, onStep, collapsed, listOpen,
             )}
           </div>
         ) : (
-          <div className="step-body">
+          <div className="step-body" key={`${process.id}-${step}`}>
             <h2>
               <span className="step-no big">{step + 1}</span> {cur.title}
             </h2>

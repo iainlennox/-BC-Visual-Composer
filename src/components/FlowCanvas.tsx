@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Background, Controls, MarkerType, ReactFlow, type Edge } from '@xyflow/react';
+import { Background, Controls, MarkerType, ReactFlow } from '@xyflow/react';
+import { FlowEdge, type FlowEdgeType } from './FlowEdge';
 import type { Process } from '../model';
 import { obj } from '../data/catalog';
 import { deriveView } from '../state';
@@ -8,6 +9,7 @@ import { BCNode, LaneNode, type BCFlowNode, type LaneFlowNode } from './BCNode';
 const LANE_W = 320;
 const ROW_H = 60;
 const nodeTypes = { bc: BCNode, lane: LaneNode };
+const edgeTypes = { flow: FlowEdge };
 
 const EDGE_COLOR = { active: '#38bdf8', done: '#64748b', idle: '#475569', future: '#2a3446' } as const;
 
@@ -94,7 +96,7 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
     return [...lanes, ...bc];
   }, [process, view, selected, focus, onPath, used]);
 
-  const edges: Edge[] = useMemo(
+  const edges: FlowEdgeType[] = useMemo(
     () =>
       view.edges.map((e) => ({
         id: e.id,
@@ -102,7 +104,11 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
         target: e.to,
         label: e.state === 'active' || e.state === 'idle' ? e.label : undefined,
         animated: e.state === 'active',
-        type: 'smoothstep',
+        type: 'flow' as const,
+        data: {
+          travel: e.state === 'active' && edgeEmphasis(e.state, e.from, e.to) !== 'hidden',
+          colour: view.conditional ? '#fbbf24' : '#7dd3fc',
+        },
         className: `edge-${e.state} fx-${edgeEmphasis(e.state, e.from, e.to)}`,
         style: {
           stroke: e.state === 'active' && view.conditional ? '#f59e0b' : EDGE_COLOR[e.state],
@@ -129,6 +135,7 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
+      edgeTypes={edgeTypes}
       fitView
       fitViewOptions={{ padding: 0.08, maxZoom: 1.1 }}
       minZoom={0.2}

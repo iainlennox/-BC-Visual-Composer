@@ -116,7 +116,7 @@ code { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
 
 /* ---------- Diagram nodes ---------- */
 .bc-node {
-  width: 230px; padding: 6px 10px 7px; border-radius: 8px;
+  position: relative; width: 230px; padding: 6px 10px 7px; border-radius: 8px;
   background: #1a253c; border: 1px solid #2c3a57; border-left: 4px solid var(--cat);
   transition: opacity .3s, box-shadow .3s, transform .3s, background .3s;
 }
@@ -411,7 +411,8 @@ td.neg { color: #fca5a5; }
   display: flex; align-items: center; gap: 10px; padding: 0 16px;
   background: var(--panel); border-top: 1px solid var(--border); font-size: 13px; overflow: hidden;
 }
-.seq-caption > span:last-child { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.seq-caption-body { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.seq-caption-body > span:last-child { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .seq-caption-no {
   flex: none; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; display: grid; place-items: center;
   background: var(--accent); color: #04121f; font-weight: 700; font-size: 12px;
@@ -468,3 +469,49 @@ body.resizing .react-flow, body.resizing .seq { pointer-events: none; }
 .main { min-width: 320px; }
 @container (max-width: 640px) { .kbd-hint { display: none; } }
 .step-detail { container-type: inline-size; }
+
+/* ---------- Animations ---------- */
+@keyframes node-pop { 0% { transform: scale(.97); } 55% { transform: scale(1.07); } 100% { transform: scale(1.04); } }
+@keyframes node-ripple { 0% { opacity: .75; transform: scale(1); } 100% { opacity: 0; transform: scale(1.16, 1.5); } }
+@keyframes badge-in { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes slide-in-right { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes slide-in-left { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+@keyframes seq-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes seq-token { 0% { transform: translateX(0); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateX(var(--dx)); opacity: 0; } }
+@keyframes seq-band-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes flash-red { 0%, 100% { fill: rgba(56, 189, 248, .16); } 20%, 60% { fill: rgba(248, 113, 113, .38); } }
+
+/* Diagram: a box pops and sends out a ring when its step starts; its operation badges pop in. */
+.bc-node.st-active { animation: node-pop .45s ease-out; }
+.bc-node.st-active::after {
+  content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  border: 2px solid var(--cat); opacity: 0; animation: node-ripple .9s ease-out;
+}
+.bc-node.st-active.is-conditional::after { border-color: #f59e0b; }
+.bc-node.st-active .op { animation: badge-in .3s ease-out backwards; }
+.bc-node.st-active .op:nth-child(2) { animation-delay: .06s; }
+.bc-node.st-active .op:nth-child(3) { animation-delay: .12s; }
+.edge-token { filter: drop-shadow(0 0 4px currentColor); pointer-events: none; }
+
+/* Sequence: the current arrow draws itself, a dot runs along it, markers slide in, errors flash. */
+.seq-row.current .seq-line[pathLength] { stroke-dasharray: 1; animation: seq-draw .45s ease-out both; }
+.seq-token { animation: seq-token .55s cubic-bezier(.4, 0, .2, 1) forwards; filter: drop-shadow(0 0 4px rgba(56, 189, 248, .9)); pointer-events: none; }
+.seq-token.c-call { fill: #c084fc; } .seq-token.c-event { fill: var(--accent); } .seq-token.c-std, .seq-token.c-R { fill: #94a3b8; }
+.seq-token.c-I { fill: var(--op-I); } .seq-token.c-M { fill: var(--op-M); } .seq-token.c-D { fill: var(--op-D); } .seq-token.c-repeat { fill: #8b7fae; }
+.seq-row.current .seq-band { animation: seq-band-in .25s ease-out; }
+.seq-row.current .seq-marker, .seq-row.current .seq-label { animation: slide-in-left .3s ease-out; }
+.seq-row.current.k-error .seq-band { animation: flash-red .9s ease-out; }
+.seq-caption-body { animation: fade-up .25s ease-out; }
+
+/* Panels */
+.step-body { animation: fade-up .25s ease-out; }
+.node-detail { animation: slide-in-right .22s ease-out; }
+.side { animation: slide-in-left .2s ease-out; }
+.step-panel { transition: height .25s ease; interpolate-size: allow-keywords; }
+body.resizing .step-panel { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .seq-token { display: none; }
+}
