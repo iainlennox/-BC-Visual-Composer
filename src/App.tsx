@@ -53,8 +53,10 @@ interface PanelLayout {
   sourceDocked: boolean;
   /** Docked source width; null = automatic: half the window. */
   source: number | null;
+  /** Height of the details panel when it sits under the docked source; null = automatic. */
+  dockDetail: number | null;
 }
-const DEFAULT_LAYOUT: PanelLayout = { side: 250, sideOpen: true, steps: null, stepsOpen: true, list: 290, listOpen: true, detail: 380, sourceDocked: false, source: null };
+const DEFAULT_LAYOUT: PanelLayout = { side: 250, sideOpen: true, steps: null, stepsOpen: true, list: 290, listOpen: true, detail: 380, sourceDocked: false, source: null, dockDetail: null };
 /** Step panel height when the user hasn't set one: 35% of the window, 200–330 px, so laptops keep a usable diagram. */
 const autoSteps = (winH: number) => Math.round(Math.min(330, Math.max(200, winH * 0.35)));
 const readLayout = (): PanelLayout => {
@@ -338,20 +340,31 @@ export default function App() {
   // The middle column must fit the step list (it shrinks to 180px) beside the step text (300px).
   const mainNeed = Math.max(MIN_MAIN, (panels.listOpen ? 180 : 40) + 300) + 20;
   const SOURCE_MIN = 320;
-  // Short of room while docked, the details panel and then the sidebar give way (on screen only, not saved).
+  // Docked, the details panel moves under the source, so only the sidebar may need to give way (on screen only, not saved).
   let sideW = panels.side;
-  let detailW = panels.detail;
+  const detailW = panels.detail;
   if (docked) {
-    let short = SOURCE_MIN + mainNeed + (panels.sideOpen ? sideW : 26) + (selected ? detailW : 0) - winW;
-    if (short > 0 && selected) {
-      const give = Math.min(short, detailW - 280);
-      detailW -= give;
-      short -= give;
-    }
+    const short = SOURCE_MIN + mainNeed + (panels.sideOpen ? sideW : 26) - winW;
     if (short > 0 && panels.sideOpen) sideW -= Math.min(short, sideW - 180);
   }
-  const sourceMax = Math.max(SOURCE_MIN, winW - (panels.sideOpen ? sideW : 26) - (selected ? detailW : 0) - mainNeed);
+  const sourceMax = Math.max(SOURCE_MIN, winW - (panels.sideOpen ? sideW : 26) - (docked ? 0 : selected ? detailW : 0) - mainNeed);
   const sourceW = Math.min(sourceMax, Math.max(SOURCE_MIN, panels.source ?? Math.round(winW / 2)));
+  // Under the docked source: the details panel's height (the body is the window less the top and status bars).
+  const bodyH = winH - 74;
+  const dockDetailMax = Math.max(160, bodyH - 200);
+  const dockDetailH = Math.min(dockDetailMax, Math.max(160, panels.dockDetail ?? Math.round(bodyH * 0.45)));
+  const nodeDetail = selected && (
+    <NodeDetail
+      process={process}
+      objKey={selected}
+      onClose={() => select(null)}
+      focusEvent={focusEvent}
+      onJump={(i) => {
+        setPlaying(false);
+        goStep(i);
+      }}
+    />
+  );
 
   return (
     <SourceContext.Provider value={setSourceReq}>
@@ -364,6 +377,7 @@ export default function App() {
           '--list-w': `${panels.list}px`,
           '--detail-w': `${detailW}px`,
           '--source-w': `${sourceW}px`,
+          '--dock-detail-h': `${dockDetailH}px`,
         } as CSSProperties
       }
       onDragOver={(e) => {
@@ -570,31 +584,20 @@ export default function App() {
           />
         </main>
 
-        {selected && (
+        {selected && !docked && (
           <Splitter
             dir="col"
             label="the details panel"
             value={detailW}
             min={280}
-            max={Math.max(280, Math.min(760, winW - (panels.sideOpen ? sideW : 26) - (docked ? sourceW : 0) - MIN_MAIN))}
+            max={Math.max(280, Math.min(760, winW - (panels.sideOpen ? sideW : 26) - MIN_MAIN))}
             sign={-1}
             onChange={(v) => setPanel('detail', v)}
             onToggle={() => select(null)}
             icon="›"
           />
         )}
-        {selected && (
-          <NodeDetail
-            process={process}
-            objKey={selected}
-            onClose={() => select(null)}
-            focusEvent={focusEvent}
-            onJump={(i) => {
-              setPlaying(false);
-              goStep(i);
-            }}
-          />
-        )}
+        {!docked && nodeDetail}
         {docked && (
           <Splitter
             dir="col"
@@ -608,14 +611,32 @@ export default function App() {
             icon="›"
           />
         )}
-        {sourceReq && (
-          <SourceViewer
-            req={sourceReq}
-            docked={panels.sourceDocked}
-            onDock={(d) => setPanel('sourceDocked', d)}
-            onClose={() => setSourceReq(null)}
-          />
-        )}
+        {/* Docked: one column, the source on top and the details under it. The wrapper stays put when
+            undocked (display: contents) so the viewer keeps its place in the file. */}
+        <div className={docked ? 'dock-col' : 'dock-none'}>
+          {sourceReq && (
+            <SourceViewer
+              req={sourceReq}
+              docked={panels.sourceDocked}
+              onDock={(d) => setPanel('sourceDocked', d)}
+              onClose={() => setSourceReq(null)}
+            />
+          )}
+          {docked && selected && (
+            <Splitter
+              dir="row"
+              label="the details panel"
+              value={dockDetailH}
+              min={160}
+              max={dockDetailMax}
+              sign={-1}
+              onChange={(v) => setPanel('dockDetail', v)}
+              onToggle={() => select(null)}
+              icon="▾"
+            />
+          )}
+          {docked && nodeDetail}
+        </div>
       </div>
 
       <footer className="statusbar">
