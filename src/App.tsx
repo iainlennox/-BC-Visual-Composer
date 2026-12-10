@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PLANNED, PROCESSES } from './data/processes';
 import type { Process } from './model';
 import { ExtensionPanel } from './components/ExtensionPanel';
-import { SequenceView, hasSequence } from './components/SequenceView';
+import { SequenceView, hasSequence, sequenceFor } from './components/SequenceView';
+import type { Nav } from './components/StepPanel';
 import { buildExtensions } from './ext/build';
 import { addSources, loadOverlayPref, loadStored, save, saveOverlayPref, toLoaded } from './ext/store';
 import { groupByApp, readDataTransfer, type RawFile } from './ext/load';
@@ -17,6 +18,13 @@ import { CATALOG } from './data/catalog';
 const PLAY_MS = 3000;
 const FOCUS_KEY = 'bcvc.focus';
 const FOCUS_CYCLE: FocusMode[] = ['hide', 'fade', 'off'];
+const ROW_MS = 1400;
+const SPEED_KEY = 'bcvc.speed';
+const SPEEDS = [0.5, 1, 2];
+const readSpeed = () => {
+  const v = Number(localStorage.getItem(SPEED_KEY));
+  return SPEEDS.includes(v) ? v : 1;
+};
 const VIEW_KEY = 'bcvc.view';
 type View = 'diagram' | 'sequence';
 const readView = (): View => (localStorage.getItem(VIEW_KEY) === 'diagram' ? 'diagram' : 'sequence');
@@ -64,6 +72,10 @@ export default function App() {
   // Extension walkthroughs can also be shown as a sequence diagram (calls in order, top to bottom).
   const [view, setView] = useState<View>(readView);
   useEffect(() => localStorage.setItem(VIEW_KEY, view), [view]);
+  const [speed, setSpeed] = useState(readSpeed);
+  useEffect(() => localStorage.setItem(SPEED_KEY, String(speed)), [speed]);
+  /** In the sequence view: the current row (one call), or -1 before the first. */
+  const [row, setRow] = useState(-1);
 
   const process = processes.find((p) => p.id === procId) ?? processes[0];
   const last = process.steps.length - 1;
@@ -109,12 +121,63 @@ export default function App() {
     setStore({ sources, persisted: save(sources) });
   };
 
+  // Navigation. In the sequence view, Prev/Next/Play move one call (row) at a time and the step follows
+  // the procedure that row belongs to; otherwise they move one step at a time.
+  const seqMode = view === 'sequence' && hasSequence(process);
+  const found = seqMode ? sequenceFor(process, step) : null;
+  const rows = found?.seq.messages ?? [];
+  const walkRows = seqMode && !!process.sequence; // whole-process sequence (walkthrough)
+  useEffect(() => setRow(-1), [process.id, seqMode]);
+
+  const goStep = (i: number) => {
+    setStep(i);
+    setRow(walkRows && i >= 0 ? process.sequence!.messages.findIndex((m) => m.step === i) : -1);
+  };
+  const goRow = (r: number) => {
+    setRow(r);
+    if (walkRows) setStep(r < 0 ? -1 : rows[r].step);
+  };
+
+  const stepLabel = step < 0 ? 'Overview' : `Step ${step + 1} / ${last + 1}`;
+  const nav: Nav = walkRows
+    ? {
+        canPrev: row > -1,
+        canNext: row < rows.length - 1,
+        prev: () => goRow(row - 1),
+        next: () => goRow(row + 1),
+        label: row < 0 ? 'Overview' : `Call ${row + 1} / ${rows.length} · ${stepLabel}`,
+        unit: 'call',
+      }
+    : seqMode
+      ? {
+          // Extension map: walk the calls inside each step, then move on to the next step.
+          canPrev: row > -1 || step > -1,
+          canNext: row < rows.length - 1 || step < last,
+          prev: () => (row > -1 ? setRow(row - 1) : goStep(step - 1)),
+          next: () => (row < rows.length - 1 ? setRow(row + 1) : goStep(step + 1)),
+          label: row < 0 ? stepLabel : `${stepLabel} · Call ${row + 1} / ${rows.length}`,
+          unit: 'call',
+        }
+      : {
+          canPrev: step > -1,
+          canNext: step < last,
+          prev: () => goStep(step - 1),
+          next: () => goStep(step + 1),
+          label: stepLabel,
+          unit: 'step',
+        };
+  const navRef = useRef(nav);
+  navRef.current = nav;
+
   const togglePlay = useCallback(() => {
     setPlaying((p) => {
-      if (!p && step >= last) setStep(-1);
+      if (!p && !navRef.current.canNext) {
+        setStep(-1);
+        setRow(-1);
+      }
       return !p;
     });
-  }, [step, last]);
+  }, []);
 
   // Keep #process/step in the URL so a step can be linked to directly.
   useEffect(() => {
@@ -122,24 +185,33 @@ export default function App() {
     history.replaceState(null, '', `#${procId}/${step + 1}${extra}`);
   }, [procId, step, selected, focusEvent]);
 
-  // Auto-advance while playing.
+  // Auto-advance while playing, at the chosen speed.
   useEffect(() => {
     if (!playing) return;
-    if (step >= last) {
+    if (!navRef.current.canNext) {
       setPlaying(false);
       return;
     }
-    const t = setTimeout(() => setStep((s) => s + 1), step < 0 ? 600 : PLAY_MS);
+    const base = navRef.current.unit === 'call' ? ROW_MS : PLAY_MS;
+    const t = setTimeout(() => navRef.current.next(), step < 0 && row < 0 ? 600 : base / speed);
     return () => clearTimeout(t);
-  }, [playing, step, last]);
+  }, [playing, step, row, speed, process.id, seqMode]);
 
   // Keyboard navigation.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea')) return;
-      if (e.key === 'ArrowRight') setStep((s) => Math.min(last, s + 1));
-      else if (e.key === 'ArrowLeft') setStep((s) => Math.max(-1, s - 1));
-      else if (e.key === ' ') {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        if (e.key === 'ArrowDown' && navRef.current.unit !== 'call') return;
+        e.preventDefault();
+        setPlaying(false);
+        if (navRef.current.canNext) navRef.current.next();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        if (e.key === 'ArrowUp' && navRef.current.unit !== 'call') return;
+        e.preventDefault();
+        setPlaying(false);
+        if (navRef.current.canPrev) navRef.current.prev();
+      } else if (e.key === ' ') {
         e.preventDefault();
         togglePlay();
       } else if (e.key === 'Escape') setSelected(null);
@@ -148,7 +220,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [last, togglePlay]);
+  }, [togglePlay]);
 
   return (
     <div
@@ -222,11 +294,12 @@ export default function App() {
               <SequenceView
                 process={process}
                 step={step}
+                row={row}
                 selected={selected}
                 onSelect={select}
-                onStep={(i) => {
+                onRow={(i) => {
                   setPlaying(false);
-                  setStep(i);
+                  goRow(i);
                 }}
               />
             ) : (
@@ -239,8 +312,11 @@ export default function App() {
             playing={playing}
             onStep={(i) => {
               setPlaying(false);
-              setStep(i);
+              goStep(i);
             }}
+            nav={nav}
+            speed={speed}
+            onSpeed={setSpeed}
             onTogglePlay={togglePlay}
             onSelectObj={select}
             onOpenEvent={(key, ev) => {
@@ -259,7 +335,7 @@ export default function App() {
             focusEvent={focusEvent}
             onJump={(i) => {
               setPlaying(false);
-              setStep(i);
+              goStep(i);
             }}
           />
         )}

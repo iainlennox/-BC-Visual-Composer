@@ -21,12 +21,40 @@ const KIND_SHORT = { table: 'TAB', codeunit: 'CU', report: 'REP', page: 'PAG' } 
 interface Props {
   process: Process;
   step: number;
+  /** Current row (call), or -1 when none is selected yet. */
+  row: number;
   selected: string | null;
   onSelect: (key: string | null) => void;
-  onStep: (i: number) => void;
+  onRow: (i: number) => void;
 }
 
 type RowState = 'normal' | 'current' | 'past' | 'future';
+
+const VERB: Record<string, string> = { R: 'reads', I: 'inserts into', M: 'modifies', D: 'deletes from' };
+
+/** One row in plain words, for the caption under the diagram. */
+function describe(m: SeqMessage, name: (k: string) => string): string {
+  const from = name(m.from);
+  const to = m.to ? name(m.to) : '';
+  switch (m.kind) {
+    case 'event':
+      return `${from} raises ${m.label}. ${to} subscribes to it, so its code runs now.`;
+    case 'call':
+      return m.to === m.from
+        ? `${from} calls its own procedure ${m.label}.${m.repeat ? ' It already ran earlier, so it is not expanded again.' : ''}`
+        : `${from} calls ${m.label} in ${to}.${m.repeat ? ' It already ran earlier, so it is not expanded again.' : ''}`;
+    case 'std':
+      return `${from} calls ${m.label} in ${to} (standard code, not part of the extension).`;
+    case 'record':
+      return `${from} ${VERB[m.op!]} ${to} (${m.label}).`;
+    case 'guard':
+      return `${from} stops here and returns early if ${m.label.replace(/^exits if /, '')}. Otherwise it carries on.`;
+    case 'error':
+      return `${from} raises an error. The transaction stops and is rolled back: \u201c${m.label}\u201d`;
+    case 'message':
+      return `${from} shows a message to the user: \u201c${m.label}\u201d`;
+  }
+}
 
 /** The sequence to draw: the process's own, or (on the extension map) the current step's. */
 export function sequenceFor(p: Process, step: number): { seq: Sequence; scoped: boolean } | null {
@@ -39,7 +67,7 @@ export const hasSequence = (p: Process) => !!p.sequence || p.steps.some((s) => s
 
 const ICON: Partial<Record<SeqMessage['kind'], string>> = { guard: '↩', error: '✖', message: '\u{1f4ac}' };
 
-export function SequenceView({ process, step, selected, onSelect, onStep }: Props) {
+export function SequenceView({ process, step, row, selected, onSelect, onRow }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const found = sequenceFor(process, step);
   const [avail, setAvail] = useState(1200);
@@ -56,7 +84,7 @@ export function SequenceView({ process, step, selected, onSelect, onStep }: Prop
     if (!el || !scroller.current) return;
     const top = el.getBoundingClientRect().top - scroller.current.getBoundingClientRect().top + scroller.current.scrollTop;
     scroller.current.scrollTo({ top: Math.max(0, top - scroller.current.clientHeight / 3), behavior: 'smooth' });
-  }, [step, process.id]);
+  }, [step, row, process.id]);
 
   if (!found) {
     return (
@@ -73,10 +101,19 @@ export function SequenceView({ process, step, selected, onSelect, onStep }: Prop
   const x = (k: string) => GUTTER + seq.participants.indexOf(k) * COL + COL / 2;
   const width = GUTTER + seq.participants.length * COL + MARKER_ROOM;
   const height = seq.messages.length * ROW + 16;
-  const state = (m: SeqMessage): RowState => (scoped || step < 0 ? 'normal' : m.step === step ? 'current' : m.step < step ? 'past' : 'future');
+  const state = (m: SeqMessage, i: number): RowState => {
+    if (row >= 0) return i === row ? 'current' : i < row ? 'past' : 'future';
+    return scoped || step < 0 ? 'normal' : m.step === step ? 'current' : m.step < step ? 'past' : 'future';
+  };
+  const shortName = (k: string) => {
+    const o = obj(k);
+    return o.ext && prefix && o.name.startsWith(prefix) ? o.name.slice(prefix.length) : o.name;
+  };
+  const cur = row >= 0 ? seq.messages[row] : undefined;
 
   return (
-    <div className="seq" ref={scroller}>
+    <>
+    <div className="seq has-caption" ref={scroller}>
       <div className="seq-head" style={{ width }}>
         {seq.participants.map((k, i) => {
           const o = obj(k);
@@ -109,11 +146,12 @@ export function SequenceView({ process, step, selected, onSelect, onStep }: Prop
         ))}
         {seq.messages.map((m, i) => {
           const y = i * ROW + ROW / 2 + 4;
-          const st = state(m);
+          const st = state(m, i);
+          const sameStep = row >= 0 && !scoped && i !== row && m.step === step;
           const x1 = x(m.from);
           const colour = m.kind === 'record' ? m.op! : m.repeat ? 'repeat' : m.kind;
           return (
-            <g key={i} className={`seq-row ${st} k-${m.kind} ${m.repeat ? 'repeat' : ''}`} onClick={() => onStep(m.step)}>
+            <g key={i} className={`seq-row ${st} k-${m.kind} ${m.repeat ? 'repeat' : ''} ${sameStep ? 'same-step' : ''}`} onClick={() => onRow(i)}>
               <rect className="seq-band" x={0} y={y - ROW / 2} width={width} height={ROW} />
               <text className="seq-no" x={GUTTER - 12} y={y + 4} textAnchor="end">
                 {i + 1}
@@ -140,6 +178,19 @@ export function SequenceView({ process, step, selected, onSelect, onStep }: Prop
         })}
       </svg>
     </div>
+    <div className={`seq-caption ${cur ? `k-${cur.kind}` : ''}`}>
+      {cur ? (
+        <>
+          <span className="seq-caption-no">{row + 1}</span>
+          <span>{describe(cur, shortName)}</span>
+        </>
+      ) : (
+        <span className="muted">
+          Press <b>Next</b> (or → / ↓) to go through the calls one at a time, at your own pace. Click any row to jump to it.
+        </span>
+      )}
+    </div>
+    </>
   );
 }
 

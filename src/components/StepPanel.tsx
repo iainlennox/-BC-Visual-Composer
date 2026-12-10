@@ -4,25 +4,43 @@ import { obj } from '../data/catalog';
 import { OpBadge } from './OpBadge';
 import { parseEventRef } from '../data/learn';
 
+/** What Prev / Next / the counter do: move one step, or (in the sequence view) one call. */
+export interface Nav {
+  canPrev: boolean;
+  canNext: boolean;
+  prev: () => void;
+  next: () => void;
+  label: string;
+  unit: 'step' | 'call';
+}
+
+const SPEEDS: [number, string][] = [
+  [0.5, 'Slow'],
+  [1, 'Normal'],
+  [2, 'Fast'],
+];
+
 interface Props {
   process: Process;
   step: number;
   playing: boolean;
   onStep: (i: number) => void;
+  nav: Nav;
+  speed: number;
+  onSpeed: (s: number) => void;
   onTogglePlay: () => void;
   onSelectObj: (key: string) => void;
   onOpenEvent: (key: string, event: string) => void;
   onOpenProcess: (id: string, step?: number) => void;
 }
 
-export function StepPanel({ process, step, playing, onStep, onTogglePlay, onSelectObj, onOpenEvent, onOpenProcess }: Props) {
+export function StepPanel({ process, step, playing, onStep, nav, speed, onSpeed, onTogglePlay, onSelectObj, onOpenEvent, onOpenProcess }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     listRef.current?.querySelector('.step-item.active')?.scrollIntoView({ block: 'nearest' });
   }, [step]);
 
   const cur = step >= 0 ? process.steps[step] : null;
-  const last = process.steps.length - 1;
 
   return (
     <section className="step-panel">
@@ -46,11 +64,20 @@ export function StepPanel({ process, step, playing, onStep, onTogglePlay, onSele
 
       <div className="step-detail">
         <div className="step-toolbar">
-          <button onClick={() => onStep(Math.max(-1, step - 1))} disabled={step <= -1}>◀ Prev</button>
+          <button onClick={nav.prev} disabled={!nav.canPrev} title={nav.unit === 'call' ? 'Previous call' : 'Previous step'}>◀ Prev</button>
           <button className="primary" onClick={onTogglePlay}>{playing ? '❚❚ Pause' : '▶ Play'}</button>
-          <button onClick={() => onStep(Math.min(last, step + 1))} disabled={step >= last}>Next ▶</button>
-          <span className="step-counter">{step < 0 ? 'Overview' : `Step ${step + 1} / ${last + 1}`}</span>
-          <span className="kbd-hint">← → to step · Space to play · F to change focus</span>
+          <button onClick={nav.next} disabled={!nav.canNext} title={nav.unit === 'call' ? 'Next call' : 'Next step'}>Next ▶</button>
+          <span className="step-counter">{nav.label}</span>
+          <span className="speed" role="group" aria-label="Play speed">
+            {SPEEDS.map(([v, l]) => (
+              <button key={v} className={v === speed ? 'on' : ''} onClick={() => onSpeed(v)} title={`Play speed: ${l.toLowerCase()}`}>
+                {l}
+              </button>
+            ))}
+          </span>
+          <span className="kbd-hint">
+            {nav.unit === 'call' ? '← → or ↑ ↓ one call at a time' : '← → to step'} · Space to play{nav.unit === 'call' ? '' : ' · F to change focus'}
+          </span>
         </div>
 
         {!cur ? (
