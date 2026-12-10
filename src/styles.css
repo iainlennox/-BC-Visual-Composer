@@ -17,6 +17,9 @@
   --c-posted: #22c55e;
   --c-ledger: #f59e0b;
   --c-register: #eab308;
+  --c-custom: #f472b6;
+  --c-other: #475569;
+  --ext: #e879f9;
 
   --op-C: #a855f7;
   --op-R: #64748b;
@@ -69,13 +72,13 @@ code { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
 .sub-title { font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; display: flex; align-items: center; gap: 6px; }
 
 /* ---------- Process list ---------- */
-.process-list { width: 250px; flex: none; background: var(--panel); border-right: 1px solid var(--border); overflow-y: auto; }
+.process-list { width: 250px; flex: none; background: var(--panel); border-right: 1px solid var(--border); overflow-y: auto; overflow-x: hidden; }
 .area { padding: 0 8px 8px; }
 .area-name { font-size: 12px; font-weight: 600; color: var(--text); padding: 8px 6px 2px; }
 .group-name { font-size: 10px; letter-spacing: .6px; text-transform: uppercase; color: #5b6b8a; padding: 6px 8px 3px; }
 .proc {
   display: block; width: 100%; text-align: left; padding: 5px 10px; margin-bottom: 2px;
-  background: transparent; border: 1px solid transparent; border-radius: 6px;
+  background: transparent; border: 1px solid transparent; border-radius: 6px; overflow-wrap: anywhere;
 }
 .proc:hover { background: var(--panel-2); }
 .proc.active { background: #172a4a; border-color: #2b4c80; box-shadow: inset 3px 0 0 var(--accent); }
@@ -97,6 +100,8 @@ code { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
 .cat-posted { --cat: var(--c-posted); }
 .cat-ledger { --cat: var(--c-ledger); }
 .cat-register { --cat: var(--c-register); }
+.cat-custom { --cat: var(--c-custom); }
+.cat-other { --cat: var(--c-other); }
 
 /* ---------- Op badges ---------- */
 .op {
@@ -170,7 +175,7 @@ code { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
 .step-list .panel-title { padding-left: 4px; }
 .step-item {
   display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left;
-  padding: 7px 8px; margin-bottom: 3px; border-radius: 6px;
+  padding: 7px 8px; margin-bottom: 3px; border-radius: 6px; overflow-wrap: anywhere;
   background: var(--panel-2); border: 1px solid var(--border);
 }
 .step-item:hover { border-color: #36507e; }
@@ -281,3 +286,62 @@ td.neg { color: #fca5a5; }
 .ev-ref { display: inline-flex; align-items: center; gap: 4px; background: none; border: none; padding: 0; text-align: left; }
 .ev-ref:hover code { border-color: var(--accent); color: #fff; }
 .verified-dot { color: #4ade80; font-size: 12px; }
+
+/* ---------- Loaded extensions ---------- */
+.ext-tag {
+  display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .5px; line-height: 13px;
+  padding: 0 4px; border-radius: 3px; background: var(--ext); color: #2a0a33; vertical-align: 1px;
+}
+.ext-dot { font-size: 9px; font-weight: 700; color: var(--ext); margin-left: 6px; letter-spacing: .5px; }
+.ext-panel { border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 4px; }
+.ext-title { display: flex; justify-content: space-between; align-items: baseline; }
+.ext-title .link { background: none; border: none; padding: 0; color: var(--accent); font-size: 11px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.ext-help { margin: 0 14px 8px; color: var(--muted); font-size: 12px; }
+.ext-item { margin: 0 8px 6px; padding: 6px 8px; border: 1px dashed color-mix(in srgb, var(--ext) 55%, transparent); border-radius: 6px; }
+.ext-name { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.ext-remove { margin-left: auto; background: none; border: none; color: var(--muted); font-size: 15px; line-height: 1; padding: 0 2px; }
+.ext-remove:hover { color: #fca5a5; }
+.ext-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.ext-actions { display: flex; gap: 6px; margin: 4px 12px 0; }
+.ext-actions button {
+  flex: 1; padding: 5px 6px; border-radius: 6px; font-size: 12px;
+  background: var(--panel-2); border: 1px solid var(--border);
+}
+.ext-actions button:hover:not(:disabled) { border-color: var(--ext); }
+.ext-actions button:disabled { opacity: .6; cursor: progress; }
+.ext-toggle { display: flex; align-items: center; gap: 6px; margin: 8px 14px 0; font-size: 12px; color: var(--muted); cursor: pointer; }
+.ext-warn { margin: 6px 12px 0; font-size: 11px; color: #fbbf24; }
+.ext-error { margin: 6px 12px 0; font-size: 12px; color: #fca5a5; }
+.ext-swatch { background: transparent; border: 1.5px dashed var(--ext); }
+.proc.has-ext .ext-dot { float: right; margin-top: 2px; }
+
+.bc-node.is-ext { border-style: dashed; border-color: color-mix(in srgb, var(--ext) 60%, #2c3a57); border-left: 4px solid var(--cat); }
+.bc-node.is-ext.st-active { border-color: var(--ext); }
+.bc-node.is-unmodelled .bc-node-name { color: #b6c2d6; font-style: italic; }
+.bc-node-kind .ext-tag { font-size: 8px; line-height: 11px; }
+
+.ext-note {
+  margin: 10px 0; padding: 8px 12px; border-radius: 8px;
+  background: color-mix(in srgb, var(--ext) 8%, var(--panel)); border: 1px solid color-mix(in srgb, var(--ext) 35%, transparent);
+}
+.ext-note-title { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.ext-note p { margin: 4px 0 6px; }
+.ext-note-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.ext-note-links button {
+  font-size: 12px; padding: 3px 8px; border-radius: 5px;
+  background: var(--panel-2); border: 1px solid color-mix(in srgb, var(--ext) 45%, transparent);
+}
+.ext-note-links button:hover { border-color: var(--ext); }
+.notes .use { width: 100%; }
+
+.ext-src { line-height: 1.7; }
+.ext-procs { display: flex; flex-direction: column; gap: 4px; }
+.ext-proc { font-size: 12px; }
+.ext-sub { font-size: 11px; color: var(--ext); margin-left: 10px; }
+
+.drop-overlay {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+  background: rgba(8, 12, 24, .78); border: 3px dashed var(--ext); pointer-events: none;
+}
+.drop-overlay div { display: flex; flex-direction: column; gap: 6px; text-align: center; font-size: 15px; }
+.drop-overlay span { color: var(--muted); font-size: 13px; }

@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PLANNED, PROCESSES } from './data/processes';
+import type { Process } from './model';
+import { ExtensionPanel } from './components/ExtensionPanel';
+import { buildExtensions } from './ext/build';
+import { addSources, loadOverlayPref, loadStored, save, saveOverlayPref, toLoaded } from './ext/store';
+import { groupByApp, readDataTransfer, type RawFile } from './ext/load';
+import { validateProcesses } from './data/validate';
 import { FlowCanvas, type FocusMode } from './components/FlowCanvas';
 import { ProcessList } from './components/ProcessList';
 import { StepPanel } from './components/StepPanel';
@@ -15,15 +21,31 @@ const readFocus = (): FocusMode => {
   return v && FOCUS_CYCLE.includes(v) ? v : 'hide';
 };
 
-function readHash() {
+function readHash(processes: Process[]) {
   const [id, n, objKey, event] = location.hash.slice(1).split('/');
-  const p = PROCESSES.find((x) => x.id === id) ?? PROCESSES[0];
+  const p = processes.find((x) => x.id === id) ?? processes[0];
   const step = Math.min(Math.max(Number(n) || 0, 0), p.steps.length) - 1;
   return { procId: p.id, step, objKey: objKey && CATALOG[objKey] ? objKey : null, event: event || null };
 }
 
 export default function App() {
-  const initial = readHash();
+  // Extensions the user loaded into this browser. Built into extra processes + overlays on the standard ones.
+  const [store, setStore] = useState(loadStored);
+  const [overlays, setOverlays] = useState(loadOverlayPref);
+  const [extError, setExtError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const built = useMemo(() => {
+    const r = buildExtensions(PROCESSES, toLoaded(store.sources), overlays);
+    if (import.meta.env.DEV && store.sources.length) {
+      const problems = validateProcesses(r.processes);
+      if (problems.length) console.error('Extension process problems:\n' + problems.join('\n'));
+    }
+    return r;
+  }, [store, overlays]);
+  const processes = built.processes;
+  useEffect(() => saveOverlayPref(overlays), [overlays]);
+
+  const initial = useMemo(() => readHash(processes), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [procId, setProcId] = useState(initial.procId);
   const [step, setStep] = useState(initial.step);
   const [selected, setSelected] = useState<string | null>(initial.objKey);
@@ -36,14 +58,48 @@ export default function App() {
   const [focus, setFocus] = useState<FocusMode>(readFocus);
   useEffect(() => localStorage.setItem(FOCUS_KEY, focus), [focus]);
 
-  const process = PROCESSES.find((p) => p.id === procId)!;
+  const process = processes.find((p) => p.id === procId) ?? processes[0];
   const last = process.steps.length - 1;
+  useEffect(() => {
+    if (process.id !== procId) setProcId(process.id);
+    if (step > last) setStep(last);
+    if (selected && !process.layout.some((n) => n.obj === selected)) setSelected(null);
+  }, [process, procId, step, last, selected]);
 
-  const pick = (id: string) => {
+  const pick = (id: string, at = -1) => {
     setProcId(id);
-    setStep(-1);
+    setStep(at);
     setSelected(null);
     setPlaying(false);
+  };
+
+  const loadFiles = async (read: () => Promise<RawFile[]>) => {
+    setExtError(null);
+    try {
+      const groups = groupByApp(await read());
+      if (!groups.length) {
+        setExtError('No AL source found. Pick the extension folder (with app.json and .al files) or a zip of it. A compiled .app only works if it was built with source included.');
+        return;
+      }
+      const sources = addSources(store.sources, groups);
+      const persisted = save(sources);
+      setStore({ sources, persisted });
+      const next = buildExtensions(PROCESSES, toLoaded(sources), overlays);
+      const name = groups[0].manifest ? JSON.parse(groups[0].manifest).name ?? groups[0].name : groups[0].name;
+      const map = next.processes.find((p) => p.area === 'Extensions' && p.group === name && p.id.endsWith('-map'));
+      if (map) pick(map.id);
+      else setExtError(`Loaded ${name}, but found no event subscribers or triggers with code in it, so there is nothing to walk through.`);
+    } catch (e) {
+      setExtError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const removeExtension = (slug: string) => {
+    const loaded = toLoaded(store.sources);
+    const i = loaded.findIndex((l) => l.slug === slug);
+    if (i < 0) return;
+    const sources = store.sources.filter((_, j) => j !== i);
+    setStore({ sources, persisted: save(sources) });
   };
 
   const togglePlay = useCallback(() => {
@@ -88,7 +144,33 @@ export default function App() {
   }, [last, togglePlay]);
 
   return (
-    <div className="app">
+    <div
+      className="app"
+      onDragOver={(e) => {
+        if (![...e.dataTransfer.types].includes('Files')) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.relatedTarget || !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setDragging(false);
+      }}
+      onDrop={(e) => {
+        if (![...e.dataTransfer.types].includes('Files')) return;
+        e.preventDefault();
+        setDragging(false);
+        const dt = e.dataTransfer;
+        const items = readDataTransfer(dt); // must start reading before the event ends
+        loadFiles(() => items);
+      }}
+    >
+      {dragging && (
+        <div className="drop-overlay">
+          <div>
+            <strong>Drop your extension here</strong>
+            <span>A folder with app.json and .al files, or a .zip of it. It stays in this browser.</span>
+          </div>
+        </div>
+      )}
       <header className="topbar">
         <div className="brand">
           <span className="logo">◇</span> BC Visual Composer
@@ -99,7 +181,23 @@ export default function App() {
       </header>
 
       <div className="body">
-        <ProcessList processes={PROCESSES} planned={PLANNED} activeId={procId} onPick={pick} />
+        <ProcessList
+          processes={processes}
+          planned={PLANNED}
+          activeId={process.id}
+          onPick={pick}
+          extensions={
+            <ExtensionPanel
+              summaries={built.summaries}
+              persisted={store.persisted}
+              overlays={overlays}
+              onOverlays={setOverlays}
+              error={extError}
+              onLoad={loadFiles}
+              onRemove={removeExtension}
+            />
+          }
+        />
 
         <main className="main">
           <div className="canvas">
@@ -119,6 +217,7 @@ export default function App() {
               setSelected(key);
               setFocusEvent(ev);
             }}
+            onOpenProcess={pick}
           />
         </main>
 
@@ -138,6 +237,11 @@ export default function App() {
 
       <footer className="statusbar">
         <span><span className="dot" /> Static model</span>
+        {store.sources.length > 0 && (
+          <span title="Loaded from your files. Kept only in this browser; nothing is uploaded.">
+            {store.sources.length} extension{store.sources.length === 1 ? '' : 's'} loaded locally
+          </span>
+        )}
         <span>Objects &amp; events verified against Microsoft Learn ({LEARN_GENERATED})</span>
         <span className="right">{process.steps.length} steps · {process.layout.length} objects</span>
         <span className="credit">

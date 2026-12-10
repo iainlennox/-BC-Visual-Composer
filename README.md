@@ -61,8 +61,37 @@ Keys: `←` `→` step, `Space` play/pause, `Esc` closes the detail panel. The U
 | `src/data/processes/<area>/*.ts` | One file per process: lane layout + ordered steps |
 | `src/data/processes/{sales,purchase}/common.ts` | Shared lanes and sample G/L accounts so scenarios stay consistent (and reference each other) |
 | `src/data/validate.ts` | Data checks (also logged to the browser console in dev) |
+| `src/ext/` | Loaded extensions: AL reader (`parseAL.ts`), file/zip loading (`load.ts`), generated processes and overlays (`build.ts`), local storage (`store.ts`) |
 | `src/state.ts` | Works out node and edge state (future / active / done) for the current step |
 | `src/components/` | React Flow canvas, step panel, process list, object detail drawer |
+
+## Load your own extension
+
+You can see how a custom extension plugs into Business Central without adding it to this app. In the sidebar, under
+**Your extensions**, choose **Load folder…** and pick the extension's folder (the one with `app.json`). You can also choose
+**Zip / files…** for a `.zip` of the source, or drag either onto the page.
+
+- **It stays on your machine.** The AL source is read in your browser and kept in its local storage, so it is still there
+  next time. Nothing is uploaded. Click **×** to remove it. Other people using the site never see it.
+- **Extension map.** One step for each place where standard BC hands control to the extension (each event subscriber, and
+  each trigger in a page or table extension), showing what it calls and which tables it reads and writes.
+- **Walkthroughs.** For each entry point there is a step-by-step process that follows the code's calls in order. It shows
+  early-exit guards, record reads and writes (temporary records are called out), calls into standard code, messages, and
+  errors that can stop the transaction.
+- **Hooks on standard processes.** Where an extension subscribes to an event the built-in processes use (for example
+  `Sales-Post` `OnBeforePostSalesDoc`), that step gets an **EXT** marker. The subscriber appears in an *Extensions* lane,
+  with a link to its walkthrough. You can turn this off.
+
+The diagrams come from a lightweight static reading of the AL, not a compiler. They show what the code *can* do, not
+which branches run, and procedures that only return a value are folded into their caller. A compiled `.app` only works if
+it was built with source included, so load the source folder where you can. `.alpackages` and other dependency folders are
+skipped.
+
+To check what gets generated from the command line:
+
+```bash
+npm run ext-check -- ../my-extension --verbose
+```
 
 ### Adding a process
 

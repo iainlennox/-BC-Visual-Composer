@@ -22,6 +22,8 @@ const CAT_LABEL: Record<string, string> = {
   posted: 'Posted document',
   ledger: 'Ledger entries',
   register: 'Register',
+  custom: 'Extension table',
+  other: 'Standard table (not modelled)',
 };
 
 export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Props) {
@@ -34,7 +36,7 @@ export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Pro
           <div className={`nd-cat cat-${o.category}`}>{CAT_LABEL[o.category]}</div>
           <h3>{o.name}</h3>
           <div className="muted">
-            {o.kind[0].toUpperCase() + o.kind.slice(1)} {o.id}
+            {o.ext ? o.ext.alKind[0].toUpperCase() + o.ext.alKind.slice(1) : o.kind[0].toUpperCase() + o.kind.slice(1)} {o.id || ''}
           </div>
         </div>
         <button className="close" onClick={onClose} aria-label="Close">×</button>
@@ -68,8 +70,36 @@ export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Pro
         </button>
       ))}
 
-      <div className="sub-title">Microsoft Learn</div>
-      <LearnPanel objKey={objKey} focusEvent={focusEvent} />
+      {o.ext ? (
+        <>
+          <div className="sub-title">From extension</div>
+          <div className="ext-src">
+            <span className="ext-tag">EXT</span> {o.ext.extension}
+            <div className="muted"><code>{o.ext.file}</code></div>
+          </div>
+          {o.ext.procedures.length > 0 && (
+            <>
+              <div className="sub-title">Procedures &amp; triggers</div>
+              <div className="ext-procs">
+                {o.ext.procedures.map((p) => (
+                  <div key={p.name} className="ext-proc">
+                    <code>{p.name}</code> <span className="muted">{p.access}</span>
+                    {p.subscribes && <div className="ext-sub">subscribes to {p.subscribes}</div>}
+                    {p.publishes && <div className="ext-sub">publishes an event</div>}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      ) : o.unmodelled ? (
+        <p className="muted">A loaded extension uses this object. BC Visual Composer doesn&apos;t model it yet, so there is no verified Microsoft Learn data for it here.</p>
+      ) : (
+        <>
+          <div className="sub-title">Microsoft Learn</div>
+          <LearnPanel objKey={objKey} focusEvent={focusEvent} />
+        </>
+      )}
     </aside>
   );
 }

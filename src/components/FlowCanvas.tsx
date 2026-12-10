@@ -128,7 +128,7 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
       edges={edges}
       nodeTypes={nodeTypes}
       fitView
-      fitViewOptions={{ padding: 0.08 }}
+      fitViewOptions={{ padding: 0.08, maxZoom: 1.1 }}
       minZoom={0.2}
       nodesConnectable={false}
       onNodeClick={(_, n) => n.type === 'bc' && n.selectable !== false && onSelect(n.id === selected ? null : n.id)}

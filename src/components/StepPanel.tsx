@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Process, RecordSample } from '../model';
+import type { Process, RecordSample, StepNote } from '../model';
 import { obj } from '../data/catalog';
 import { OpBadge } from './OpBadge';
 import { parseEventRef } from '../data/learn';
@@ -12,9 +12,10 @@ interface Props {
   onTogglePlay: () => void;
   onSelectObj: (key: string) => void;
   onOpenEvent: (key: string, event: string) => void;
+  onOpenProcess: (id: string, step?: number) => void;
 }
 
-export function StepPanel({ process, step, playing, onStep, onTogglePlay, onSelectObj, onOpenEvent }: Props) {
+export function StepPanel({ process, step, playing, onStep, onTogglePlay, onSelectObj, onOpenEvent, onOpenProcess }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     listRef.current?.querySelector('.step-item.active')?.scrollIntoView({ block: 'nearest' });
@@ -37,6 +38,7 @@ export function StepPanel({ process, step, playing, onStep, onTogglePlay, onSele
             <span>
               {s.title}
               {s.condition && <span className="cond-dot" title={s.condition}> ◆</span>}
+              {s.notes?.some((n) => n.title.endsWith('hooks in here')) && <span className="ext-dot" title="A loaded extension hooks in at this step">EXT</span>}
             </span>
           </button>
         ))}
@@ -57,6 +59,24 @@ export function StepPanel({ process, step, playing, onStep, onTogglePlay, onSele
             <p>{process.summary}</p>
             <p className="scenario"><strong>Scenario:</strong> {process.scenario}</p>
             <p className="muted">Press <b>Next</b> or <b>Play</b> to walk through the posting. Click any box on the diagram to see what it is and where it's used.</p>
+            {process.steps.some((s) => s.notes?.some((n) => n.title.endsWith('hooks in here'))) && (
+              <div className="notes">
+                <div className="sub-title">Loaded extensions hook into this process</div>
+                {process.steps.map((s, i) =>
+                  (s.notes ?? [])
+                    .filter((n) => n.title.endsWith('hooks in here'))
+                    .map((n, j) => (
+                      <button key={`${i}-${j}`} className="use" onClick={() => onStep(i)}>
+                        <span className="step-no">{i + 1}</span>
+                        <span className="use-body">
+                          <span>{s.title}</span>
+                          <span className="muted">{n.text.split('. ')[0]}.</span>
+                        </span>
+                      </button>
+                    )),
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <div className="step-body">
@@ -65,6 +85,7 @@ export function StepPanel({ process, step, playing, onStep, onTogglePlay, onSele
             </h2>
             {cur.condition && <div className="condition">◆ {cur.condition}</div>}
             <p>{cur.narrative}</p>
+            {cur.notes?.map((n, i) => <Note key={i} note={n} onOpenProcess={onOpenProcess} />)}
 
             <div className="touch-grid">
               {cur.touches.map((t, i) => {
@@ -73,7 +94,11 @@ export function StepPanel({ process, step, playing, onStep, onTogglePlay, onSele
                   <button key={i} className={`touch cat-${o.category}`} onClick={() => onSelectObj(t.obj)}>
                     <OpBadge op={t.op} long />
                     <span className="touch-name">{o.name}</span>
-                    <span className="touch-id">{{ table: 'T', codeunit: 'CU', report: 'R', page: 'P' }[o.kind]}{o.id}</span>
+                    <span className="touch-id">
+                      {o.ext && <span className="ext-dot">EXT</span>}
+                      {{ table: 'T', codeunit: 'CU', report: 'R', page: 'P' }[o.kind]}
+                      {o.id || ''}
+                    </span>
                     {t.detail && <span className="touch-detail">{t.detail}</span>}
                   </button>
                 );
@@ -101,6 +126,26 @@ export function StepPanel({ process, step, playing, onStep, onTogglePlay, onSele
         )}
       </div>
     </section>
+  );
+}
+
+function Note({ note, onOpenProcess }: { note: StepNote; onOpenProcess: (id: string, step?: number) => void }) {
+  return (
+    <div className="ext-note">
+      <div className="ext-note-title">
+        <span className="ext-tag">EXT</span> {note.title}
+      </div>
+      <p>{note.text}</p>
+      {note.links && (
+        <div className="ext-note-links">
+          {note.links.map((l, i) => (
+            <button key={i} onClick={() => onOpenProcess(l.processId, l.step)}>
+              {l.label} →
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

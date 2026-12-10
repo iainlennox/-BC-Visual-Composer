@@ -22,11 +22,11 @@ export function BCNode({ data }: NodeProps<BCFlowNode>) {
   const { obj, state, ops, activeOps, selected, conditional, emphasis } = data;
   const shown = state === 'active' ? activeOps : ops;
   return (
-    <div className={`bc-node cat-${obj.category} st-${state} fx-${emphasis} ${selected ? 'is-selected' : ''} ${conditional && state === 'active' ? 'is-conditional' : ''}`}>
+    <div className={`bc-node cat-${obj.category} st-${state} fx-${emphasis} ${selected ? 'is-selected' : ''} ${conditional && state === 'active' ? 'is-conditional' : ''} ${obj.ext ? 'is-ext' : ''} ${obj.unmodelled ? 'is-unmodelled' : ''}`}>
       <Handle type="target" position={Position.Left} />
       <div className="bc-node-top">
         <span className="bc-node-kind">
-          {KIND_SHORT[obj.kind]} {obj.id}
+          {obj.ext && <span className="ext-tag">EXT</span>} {KIND_SHORT[obj.kind]} {obj.id || ''}
         </span>
         <span className="bc-node-ops">
           {shown.map((o) => (
