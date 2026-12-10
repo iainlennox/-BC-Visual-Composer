@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { VERSION } from '../version';
 
 export const WELCOME_KEY = 'bcvc.welcomed';
 const FEEDBACK = 'iain@lennoxfamily.net';
@@ -33,7 +34,9 @@ export function Welcome({ onClose }: { onClose: () => void }) {
         <div className="welcome-hero">
           <Logo size={72} />
           <div>
-            <h1 id="welcome-title">BC Visual Composer</h1>
+            <h1 id="welcome-title">
+              BC Visual Composer <span className="version-pill">v{VERSION}</span>
+            </h1>
             <p className="welcome-tag">See what really happens when Business Central posts.</p>
           </div>
         </div>

@@ -9,6 +9,7 @@ import { Legend } from './components/Legend';
 import { GlobalSearch } from './components/GlobalSearch';
 import { ShortcutHelp } from './components/ShortcutHelp';
 import { Logo, WELCOME_KEY, Welcome } from './components/Welcome';
+import { VERSION, resetApp } from './version';
 import type { CSSProperties } from 'react';
 import { buildExtensions } from './ext/build';
 import { addSources, loadOverlayPref, loadStored, save, saveOverlayPref, toLoaded } from './ext/store';
@@ -351,6 +352,17 @@ export default function App() {
             if (objKey) setSelected(objKey);
           }}
         />
+        <button
+          className="reset-btn"
+          title="Forget everything this browser remembers and start fresh"
+          onClick={() => {
+            const n = store.sources.length;
+            const ext = n ? `\n\nThis also removes the ${n} extension${n === 1 ? '' : 's'} you loaded.` : '';
+            if (confirm(`Start fresh? Panel sizes, settings and where you were are cleared, and the welcome screen shows again.${ext}`)) resetApp();
+          }}
+        >
+          ↺ Reset
+        </button>
         <button className="keys-btn" onClick={() => setShowKeys(true)} title="Keyboard shortcuts (?)">
           ?
         </button>
@@ -507,6 +519,7 @@ export default function App() {
       </div>
 
       <footer className="statusbar">
+        <span className="version">v{VERSION}</span>
         <span><span className="dot" /> Static model</span>
         {store.sources.length > 0 && (
           <span title="Loaded from your files. Kept only in this browser; nothing is uploaded.">
