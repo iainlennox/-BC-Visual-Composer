@@ -8,6 +8,7 @@ import { Splitter } from './components/Splitter';
 import { Legend } from './components/Legend';
 import { GlobalSearch } from './components/GlobalSearch';
 import { ShortcutHelp } from './components/ShortcutHelp';
+import { Logo, WELCOME_KEY, Welcome } from './components/Welcome';
 import type { CSSProperties } from 'react';
 import { buildExtensions } from './ext/build';
 import { addSources, loadOverlayPref, loadStored, save, saveOverlayPref, toLoaded } from './ext/store';
@@ -141,6 +142,14 @@ export default function App() {
     if (hint && `${procId}/${step}` !== firstStep.current) dismissHint();
   }, [procId, step]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showKeys, setShowKeys] = useState(false);
+  // Splash on the first visit; reopened from the logo.
+  const [welcome, setWelcome] = useState(() => localStorage.getItem(WELCOME_KEY) !== '1');
+  const closeWelcome = () => {
+    setWelcome(false);
+    localStorage.setItem(WELCOME_KEY, '1');
+  };
+  const welcomeRef = useRef(welcome);
+  welcomeRef.current = welcome;
   const searchRef = useRef<HTMLInputElement>(null);
 
   const pick = (id: string, at = -1) => {
@@ -260,7 +269,7 @@ export default function App() {
   // Keyboard navigation.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input, textarea, .splitter')) return;
+      if (welcomeRef.current || (e.target as HTMLElement).closest('input, textarea, .splitter')) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         if (e.key === 'ArrowDown' && navRef.current.unit !== 'call') return;
         e.preventDefault();
@@ -328,9 +337,9 @@ export default function App() {
         </div>
       )}
       <header className="topbar">
-        <div className="brand">
-          <span className="logo">◇</span> BC Visual Composer
-        </div>
+        <button className="brand" onClick={() => setWelcome(true)} title="About BC Visual Composer">
+          <Logo size={22} /> BC Visual Composer
+        </button>
         <div className="crumb">
           {process.area} / <strong>{process.name}</strong>
         </div>
@@ -347,6 +356,7 @@ export default function App() {
         </button>
       </header>
       {showKeys && <ShortcutHelp onClose={() => setShowKeys(false)} />}
+      {welcome && <Welcome onClose={closeWelcome} />}
 
       <div className="body">
         {panels.sideOpen ? (
@@ -431,7 +441,7 @@ export default function App() {
             icon={panels.stepsOpen ? '▾' : '▴'}
           />
           <StepPanel
-            hint={hint}
+            hint={hint && !welcome}
             onDismissHint={dismissHint}
             collapsed={!panels.stepsOpen}
             listOpen={panels.listOpen}
