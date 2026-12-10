@@ -1,0 +1,13 @@
+{
+  "id": "8f2c6c1e-4b7a-4d2e-9a51-3c0e7d1b2a90",
+  "name": "Credit Hold (sample)",
+  "publisher": "BC Visual Composer",
+  "version": "1.0.0.0",
+  "brief": "Sample extension for BC Visual Composer: blocks posting for customers over their credit limit.",
+  "description": "A small, made-up extension to try the 'Load your own extension' feature. Not for production use.",
+  "platform": "1.0.0.0",
+  "application": "26.0.0.0",
+  "idRanges": [{ "from": 50100, "to": 50149 }],
+  "runtime": "14.0",
+  "features": ["NoImplicitWith"]
+}
