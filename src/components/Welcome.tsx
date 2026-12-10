@@ -24,7 +24,7 @@ export function Logo({ size = 64 }: { size?: number }) {
   );
 }
 
-export function Welcome({ onClose }: { onClose: () => void }) {
+export function Welcome({ onClose, onTour }: { onClose: () => void; onTour: () => void }) {
   const start = useRef<HTMLButtonElement>(null);
   useEffect(() => start.current?.focus(), []);
 
@@ -85,8 +85,12 @@ export function Welcome({ onClose }: { onClose: () => void }) {
 
         <div className="welcome-actions">
           <span className="muted">Open this again from the logo, top left.</span>
-          <button ref={start} className="primary" onClick={onClose}>
+          <span className="spacer" />
+          <button className="secondary" onClick={onClose}>
             Start exploring
+          </button>
+          <button ref={start} className="primary" onClick={onTour}>
+            Take the tour
           </button>
         </div>
       </div>

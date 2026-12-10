@@ -10,6 +10,10 @@ import { GlobalSearch } from './components/GlobalSearch';
 import { ShortcutHelp } from './components/ShortcutHelp';
 import { Logo, WELCOME_KEY, Welcome } from './components/Welcome';
 import { VERSION, resetApp } from './version';
+import { Tour, type TourApi } from './components/Tour';
+
+/** The process the welcome tour plays. */
+const TOUR_PROCESS = 'sales-order-post';
 import type { CSSProperties } from 'react';
 import { buildExtensions } from './ext/build';
 import { addSources, loadOverlayPref, loadStored, save, saveOverlayPref, toLoaded } from './ext/store';
@@ -148,6 +152,15 @@ export default function App() {
   const closeWelcome = () => {
     setWelcome(false);
     localStorage.setItem(WELCOME_KEY, '1');
+  };
+  const [touring, setTouring] = useState(false);
+  // The tour's demo run: its caption sits at the bottom of the diagram.
+  const [tourRunning, setTourRunning] = useState(false);
+  const startTour = () => {
+    closeWelcome();
+    dismissHint();
+    setSelected(null);
+    setTouring(true);
   };
   const welcomeRef = useRef(welcome);
   welcomeRef.current = welcome;
@@ -368,7 +381,32 @@ export default function App() {
         </button>
       </header>
       {showKeys && <ShortcutHelp onClose={() => setShowKeys(false)} />}
-      {welcome && <Welcome onClose={closeWelcome} />}
+      {welcome && <Welcome onClose={closeWelcome} onTour={startTour} />}
+      {touring && (
+        <Tour
+          onClose={() => {
+            setTouring(false);
+            setTourRunning(false);
+          }}
+          api={{
+            show: (at) => {
+              setPanels((p) => ({ ...p, sideOpen: true, stepsOpen: true, listOpen: true }));
+              if (procId !== TOUR_PROCESS || step !== at) pick(TOUR_PROCESS, at);
+            },
+            run: () => {
+              setTourRunning(true);
+              pick(TOUR_PROCESS, -1);
+              setPlaying(true);
+            },
+            togglePlay,
+            playing,
+            step,
+            stepCount: process.steps.length,
+            stepTitle: process.steps[step]?.title ?? '',
+            processName: process.name,
+          } satisfies TourApi}
+        />
+      )}
 
       <div className="body">
         {panels.sideOpen ? (
@@ -436,7 +474,7 @@ export default function App() {
                 }}
               />
             ) : (
-              <FlowCanvas process={process} step={step} selected={selected} onSelect={select} focus={focus} onFocusChange={setFocus} />
+              <FlowCanvas process={process} step={step} selected={selected} onSelect={select} focus={focus} onFocusChange={setFocus} reserveBottom={tourRunning ? 140 : 0} />
             )}
             <Legend raised={hasSequence(process) && view === 'sequence'} />
           </div>
@@ -453,7 +491,7 @@ export default function App() {
             icon={panels.stepsOpen ? '▾' : '▴'}
           />
           <StepPanel
-            hint={hint && !welcome}
+            hint={hint && !welcome && !touring}
             onDismissHint={dismissHint}
             collapsed={!panels.stepsOpen}
             listOpen={panels.listOpen}

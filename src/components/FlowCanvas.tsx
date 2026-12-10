@@ -30,7 +30,7 @@ const FOLLOW_KEY = 'bcvc.follow';
  * Keeps the boxes of the current step in view: pans and zooms to them on each step, and back out to
  * the whole process on the overview. Refits (without animating) when the canvas is resized.
  */
-function FollowStep({ ids, enabled, stepKey }: { ids: string[]; enabled: boolean; stepKey: string }) {
+function FollowStep({ ids, enabled, stepKey, reserveBottom }: { ids: string[]; enabled: boolean; stepKey: string; reserveBottom: number }) {
   const rf = useReactFlow();
   const width = useStore((s) => s.width);
   const height = useStore((s) => s.height);
@@ -43,11 +43,21 @@ function FollowStep({ ids, enabled, stepKey }: { ids: string[]; enabled: boolean
     const duration = changed && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 550 : 0;
     // On first show, give React Flow a moment to measure the boxes before fitting to them.
     const t = setTimeout(() => {
-      if (ids.length) rf.fitView({ nodes: ids.map((id) => ({ id })), duration, padding: 0.35, maxZoom: 1.15 });
+      if (reserveBottom) {
+        // Something covers the bottom of the canvas (the tour caption): fit the boxes into the space above it.
+        // Done by hand: fitView with per-side padding gives up at maxZoom and falls back to the whole diagram.
+        const b = rf.getNodesBounds(ids.length ? ids : rf.getNodes());
+        const padX = width * (ids.length ? 0.12 : 0.04);
+        const top = height * (ids.length ? 0.12 : 0.04) + 16;
+        const w = width - padX * 2;
+        const h = height - top - reserveBottom - 16;
+        const zoom = Math.max(0.1, Math.min(w / b.width, h / b.height, ids.length ? 1.15 : 1.1));
+        rf.setViewport({ x: padX + (w - b.width * zoom) / 2 - b.x * zoom, y: top + (h - b.height * zoom) / 2 - b.y * zoom, zoom }, { duration });
+      } else if (ids.length) rf.fitView({ nodes: ids.map((id) => ({ id })), duration, padding: 0.35, maxZoom: 1.15 });
       else rf.fitView({ duration, padding: 0.08, maxZoom: 1.1 });
     }, first ? 80 : 0);
     return () => clearTimeout(t);
-  }, [stepKey, enabled, width, height]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [stepKey, enabled, width, height, reserveBottom]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
@@ -58,9 +68,11 @@ interface Props {
   onSelect: (key: string | null) => void;
   focus: FocusMode;
   onFocusChange: (mode: FocusMode) => void;
+  /** Pixels at the bottom of the canvas to keep boxes out of when following the step. */
+  reserveBottom?: number;
 }
 
-export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusChange }: Props) {
+export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusChange, reserveBottom = 0 }: Props) {
   const view = useMemo(() => deriveView(process, step), [process, step]);
   const [follow, setFollow] = useState(() => localStorage.getItem(FOLLOW_KEY) !== 'off');
   useEffect(() => localStorage.setItem(FOLLOW_KEY, follow ? 'on' : 'off'), [follow]);
@@ -191,7 +203,7 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
       proOptions={{ hideAttribution: true }}
       colorMode="dark"
     >
-      <FollowStep ids={followIds} enabled={follow} stepKey={`${process.id}/${step}`} />
+      <FollowStep ids={followIds} enabled={follow} stepKey={`${process.id}/${step}`} reserveBottom={reserveBottom} />
       <Background color="#1e293b" gap={24} />
       <Controls showInteractive={false} />
     </ReactFlow>
