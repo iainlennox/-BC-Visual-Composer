@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SOURCE_COMMIT, fetchSource, githubUrl, isLocalPath, localInfo, type SourceRequest } from '../data/source';
+import { fileUrl, repoUrl } from '../ext/github';
 
 /** Opens the in-app source viewer. Provided by App. */
 export const SourceContext = createContext<(req: SourceRequest) => void>(() => {});
@@ -67,6 +68,8 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   // A loaded extension's file is read from this browser; Microsoft's come from GitHub.
   const local = isLocalPath(req.path) ? localInfo(req.path) : null;
+  // Microsoft's file on GitHub, or the extension's own repository at the commit that was read (if it came from GitHub).
+  const linkTo = (line: number) => (local ? (local.github ? fileUrl(local.github, local.file, line) : undefined) : githubUrl(req.path, line));
   const shownPath = local ? local.file : req.path;
   const file = shownPath.split('/').pop()!;
   const folder = shownPath.slice(0, -file.length - 1);
@@ -192,8 +195,14 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
               />
               {query.trim().length >= 2 && <span className="muted">{matches.length ? `${hit + 1} / ${matches.length}` : 'none'}</span>}
             </div>
-            {!local && (
-              <a className="src-gh" href={githubUrl(req.path, focus)} target="_blank" rel="noreferrer" title="Open this file at this line on github.com">
+            {linkTo(focus) && (
+              <a
+                className="src-gh"
+                href={linkTo(focus)}
+                target="_blank"
+                rel="noreferrer"
+                title={local?.github?.private ? 'Open this file at this line in your repository (needs access to it)' : 'Open this file at this line on github.com'}
+              >
                 Open on GitHub ↗
               </a>
             )}
@@ -216,8 +225,8 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
           {error && (
             <div className="src-msg">
               Couldn&apos;t load the file ({error}).{' '}
-              {!local && (
-                <a href={githubUrl(req.path, req.line)} target="_blank" rel="noreferrer">
+              {linkTo(req.line) && (
+                <a href={linkTo(req.line)} target="_blank" rel="noreferrer">
                   Open it on GitHub instead ↗
                 </a>
               )}
@@ -230,7 +239,7 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
                 const cls = [n === focus && 'focus', marks.has(n) && 'mark', matchSet.has(n) && 'hit'].filter(Boolean).join(' ');
                 return (
                   <div key={n} className={`src-line ${cls}`} style={{ top: (n - 1) * ROW }}>
-                    <button className="src-ln" onClick={() => setFocus(n)} title={local ? 'Select this line' : 'Select this line (Open on GitHub goes here)'}>
+                    <button className="src-ln" onClick={() => setFocus(n)} title={linkTo(n) ? 'Select this line (Open on GitHub goes here)' : 'Select this line'}>
                       {n}
                     </button>
                     <code>{highlight(text)}</code>
@@ -245,7 +254,19 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
         <div className="src-foot">
           {local ? (
             <span title="Read from the files you loaded. They stay in this browser and are never uploaded.">
-              Your extension: <b>{local.extension}</b> · kept only in this browser
+              Your extension: <b>{local.extension}</b>
+              {local.github ? (
+                <>
+                  {' '}
+                  · from{' '}
+                  <a href={repoUrl(local.github)} target="_blank" rel="noreferrer">
+                    {local.github.owner}/{local.github.repo}
+                  </a>{' '}
+                  at <code>{local.github.commit.slice(0, 7)}</code>
+                </>
+              ) : (
+                ' · kept only in this browser'
+              )}
             </span>
           ) : (
             <span>

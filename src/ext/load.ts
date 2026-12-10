@@ -1,6 +1,7 @@
 // Reads extension source chosen by the user (folder, files, .zip or .app) entirely in the browser.
 
 import type { SourceFile } from './parseAL';
+import type { GitHubOrigin } from './github';
 
 const MAX_FILES = 5000;
 const MAX_BYTES = 40 * 1024 * 1024;
@@ -120,6 +121,10 @@ export interface ExtensionSource {
   name: string;
   manifest?: string;
   files: SourceFile[];
+  /** Folder of the app (its app.json) within what was loaded; file paths are relative to it. */
+  root?: string;
+  /** Set when loaded from a GitHub repository. */
+  github?: GitHubOrigin;
 }
 
 /** Split loaded files into extensions: one per app.json (files belong to the nearest app.json above them). */
@@ -134,7 +139,7 @@ export function groupByApp(files: RawFile[]): ExtensionSource[] {
     const dir = app?.dir ?? '';
     if (!groups.has(dir)) {
       const top = (dir || f.path).split('/')[0].replace(/\.(zip|app)$/i, '');
-      groups.set(dir, { name: top || 'Extension', manifest: app?.manifest, files: [] });
+      groups.set(dir, { name: top || 'Extension', manifest: app?.manifest, files: [], root: dir });
     }
     groups.get(dir)!.files.push({ path: dir ? f.path.slice(dir.length + 1) : f.path, text: f.text });
   }
