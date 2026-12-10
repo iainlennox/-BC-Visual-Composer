@@ -171,8 +171,8 @@ code { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
 .react-flow__controls button { background: var(--panel-2); border-color: var(--border); fill: var(--text); }
 
 /* ---------- Step panel ---------- */
-.step-panel { height: var(--steps-h, 330px); flex: none; display: flex; background: var(--panel); }
-.step-list { width: var(--list-w, 290px); flex: none; overflow-y: auto; border-right: 1px solid var(--border); padding: 0 8px 8px; }
+.step-panel { height: var(--steps-h, 330px); flex: none; display: flex; overflow-x: clip; background: var(--panel); }
+.step-list { flex: 0 1 var(--list-w, 290px); min-width: 180px; overflow-y: auto; border-right: 1px solid var(--border); padding: 0 8px 8px; }
 .step-list .panel-title { padding-left: 4px; }
 .step-item {
   display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left;
@@ -627,7 +627,7 @@ kbd {
 /* ---------- First-visit hint ---------- */
 .step-toolbar { position: relative; }
 .hint-bubble {
-  position: absolute; left: 50px; bottom: calc(100% + 10px); z-index: 30; width: 330px;
+  position: absolute; left: 50px; bottom: calc(100% + 10px); z-index: 30; width: min(330px, calc(100% - 60px));
   background: #1e3a8a; border: 1px solid #3b82f6; color: #e0e7ff; border-radius: 10px; padding: 10px 12px;
   font-size: 13px; line-height: 1.45; box-shadow: 0 10px 28px rgba(0,0,0,.5); animation: fade-up .25s ease-out;
   white-space: normal;

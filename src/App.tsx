@@ -335,8 +335,23 @@ export default function App() {
 
   // The docked source panel: half the window unless resized, always leaving the diagram some room.
   const docked = sourceReq !== null && panels.sourceDocked;
-  const sourceMax = Math.max(360, winW - (panels.sideOpen ? panels.side : 26) - (selected ? panels.detail : 0) - 340);
-  const sourceW = Math.min(sourceMax, Math.max(360, panels.source ?? Math.round(winW / 2)));
+  // The middle column must fit the step list (it shrinks to 180px) beside the step text (300px).
+  const mainNeed = Math.max(MIN_MAIN, (panels.listOpen ? 180 : 40) + 300) + 20;
+  const SOURCE_MIN = 320;
+  // Short of room while docked, the details panel and then the sidebar give way (on screen only, not saved).
+  let sideW = panels.side;
+  let detailW = panels.detail;
+  if (docked) {
+    let short = SOURCE_MIN + mainNeed + (panels.sideOpen ? sideW : 26) + (selected ? detailW : 0) - winW;
+    if (short > 0 && selected) {
+      const give = Math.min(short, detailW - 280);
+      detailW -= give;
+      short -= give;
+    }
+    if (short > 0 && panels.sideOpen) sideW -= Math.min(short, sideW - 180);
+  }
+  const sourceMax = Math.max(SOURCE_MIN, winW - (panels.sideOpen ? sideW : 26) - (selected ? detailW : 0) - mainNeed);
+  const sourceW = Math.min(sourceMax, Math.max(SOURCE_MIN, panels.source ?? Math.round(winW / 2)));
 
   return (
     <SourceContext.Provider value={setSourceReq}>
@@ -344,10 +359,10 @@ export default function App() {
       className="app"
       style={
         {
-          '--side-w': `${panels.side}px`,
+          '--side-w': `${sideW}px`,
           '--steps-h': `${panels.steps ?? autoSteps(winH)}px`,
           '--list-w': `${panels.list}px`,
-          '--detail-w': `${panels.detail}px`,
+          '--detail-w': `${detailW}px`,
           '--source-w': `${sourceW}px`,
         } as CSSProperties
       }
@@ -459,9 +474,9 @@ export default function App() {
         <Splitter
           dir="col"
           label="the sidebar"
-          value={panels.side}
+          value={sideW}
           min={180}
-          max={Math.max(180, Math.min(520, winW - (selected ? panels.detail : 0) - MIN_MAIN))}
+          max={Math.max(180, Math.min(520, winW - (selected ? detailW : 0) - (docked ? sourceW : 0) - MIN_MAIN))}
           sign={1}
           onChange={(v) => setPanel('side', v)}
           onToggle={() => setPanel('sideOpen', false)}
@@ -528,7 +543,7 @@ export default function App() {
                 label="the step list"
                 value={panels.list}
                 min={180}
-                max={Math.max(180, Math.min(560, winW - (panels.sideOpen ? panels.side : 26) - (selected ? panels.detail : 0) - 380))}
+                max={Math.max(180, Math.min(560, winW - (panels.sideOpen ? sideW : 26) - (selected ? detailW : 0) - (docked ? sourceW : 0) - 380))}
                 sign={1}
                 onChange={(v) => setPanel('list', v)}
                 onToggle={() => setPanel('listOpen', false)}
@@ -559,9 +574,9 @@ export default function App() {
           <Splitter
             dir="col"
             label="the details panel"
-            value={panels.detail}
+            value={detailW}
             min={280}
-            max={Math.max(280, Math.min(760, winW - (panels.sideOpen ? panels.side : 26) - MIN_MAIN))}
+            max={Math.max(280, Math.min(760, winW - (panels.sideOpen ? sideW : 26) - (docked ? sourceW : 0) - MIN_MAIN))}
             sign={-1}
             onChange={(v) => setPanel('detail', v)}
             onToggle={() => select(null)}
@@ -585,7 +600,7 @@ export default function App() {
             dir="col"
             label="the source panel"
             value={sourceW}
-            min={360}
+            min={SOURCE_MIN}
             max={sourceMax}
             sign={-1}
             onChange={(v) => setPanel('source', v)}
