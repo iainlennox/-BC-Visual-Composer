@@ -11,6 +11,8 @@ import { ShortcutHelp } from './components/ShortcutHelp';
 import { Logo, WELCOME_KEY, Welcome } from './components/Welcome';
 import { VERSION, resetApp } from './version';
 import { Tour, type TourApi } from './components/Tour';
+import { SourceContext, SourceViewer } from './components/SourceViewer';
+import type { SourceRequest } from './data/source';
 
 /** The process the welcome tour plays. */
 const TOUR_PROCESS = 'sales-order-post';
@@ -154,6 +156,9 @@ export default function App() {
     localStorage.setItem(WELCOME_KEY, '1');
   };
   const [touring, setTouring] = useState(false);
+  const [sourceReq, setSourceReq] = useState<SourceRequest | null>(null);
+  const sourceOpenRef = useRef(false);
+  sourceOpenRef.current = sourceReq !== null;
   // The tour's demo run: its caption sits at the bottom of the diagram.
   const [tourRunning, setTourRunning] = useState(false);
   const startTour = () => {
@@ -283,7 +288,7 @@ export default function App() {
   // Keyboard navigation.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (welcomeRef.current || (e.target as HTMLElement).closest('input, textarea, .splitter')) return;
+      if (welcomeRef.current || sourceOpenRef.current || (e.target as HTMLElement).closest('input, textarea, .splitter')) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         if (e.key === 'ArrowDown' && navRef.current.unit !== 'call') return;
         e.preventDefault();
@@ -315,6 +320,7 @@ export default function App() {
   }, [togglePlay]);
 
   return (
+    <SourceContext.Provider value={setSourceReq}>
     <div
       className="app"
       style={
@@ -571,6 +577,8 @@ export default function App() {
           <a href="https://notes.lennoxfamily.net" target="_blank" rel="noopener noreferrer">notes.lennoxfamily.net</a>
         </span>
       </footer>
+      {sourceReq && <SourceViewer req={sourceReq} onClose={() => setSourceReq(null)} />}
     </div>
+    </SourceContext.Provider>
   );
 }

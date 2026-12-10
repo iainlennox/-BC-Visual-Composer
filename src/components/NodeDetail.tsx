@@ -3,7 +3,8 @@ import { obj } from '../data/catalog';
 import { stepsTouching } from '../state';
 import { OpBadge } from './OpBadge';
 import { LearnPanel } from './LearnPanel';
-import { sourceFile, sourceUrl } from '../data/source';
+import { objectSourceReq, sourceFile, sourceUrl } from '../data/source';
+import { useOpenSource } from './SourceViewer';
 import { isConditional } from './StepPanel';
 
 interface Props {
@@ -30,6 +31,7 @@ const CAT_LABEL: Record<string, string> = {
 
 export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Props) {
   const o = obj(objKey);
+  const openSource = useOpenSource();
   const uses = stepsTouching(process, objKey);
   return (
     <aside className="node-detail">
@@ -100,14 +102,25 @@ export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Pro
       ) : (
         <>
           {sourceUrl(objKey) && (
-            <a className="src-btn" href={sourceUrl(objKey)} target="_blank" rel="noreferrer" title="Microsoft's AL source for this object, on GitHub (microsoft/BCApps)">
-              <span className="src-icon">{'</>'}</span>
-              <span>
-                View source on GitHub
-                <span className="src-file">{sourceFile(objKey)}</span>
-              </span>
-              <span className="src-arrow">↗</span>
-            </a>
+            <div className="src-row">
+              <button
+                className="src-btn"
+                onClick={() => {
+                  const r = objectSourceReq(objKey, `${o.kind[0].toUpperCase() + o.kind.slice(1)} ${o.id} "${o.name}"`);
+                  if (r) openSource(r);
+                }}
+                title="Read Microsoft's AL source for this object here, without leaving the page"
+              >
+                <span className="src-icon">{'</>'}</span>
+                <span>
+                  View source
+                  <span className="src-file">{sourceFile(objKey)}</span>
+                </span>
+              </button>
+              <a className="src-gh-small" href={sourceUrl(objKey)} target="_blank" rel="noreferrer" title="Open on github.com (microsoft/BCApps)">
+                GitHub ↗
+              </a>
+            </div>
           )}
           <div className="sub-title">Microsoft Learn</div>
           <LearnPanel objKey={objKey} focusEvent={focusEvent} />

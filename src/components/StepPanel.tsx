@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { eventSource } from '../data/source';
+import { eventSource, eventSourceReq } from '../data/source';
+import { useOpenSource } from './SourceViewer';
 import type { Fact, Process, RecordSample, StepNote } from '../model';
 import { obj } from '../data/catalog';
 import { OpBadge } from './OpBadge';
@@ -45,6 +46,7 @@ interface Props {
 }
 
 export function StepPanel({ process, step, playing, onStep, hint, onDismissHint, collapsed, listOpen, onToggleList, listSplitter, nav, speed, onSpeed, onTogglePlay, onSelectObj, onOpenEvent, onOpenProcess }: Props) {
+  const openSource = useOpenSource();
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     listRef.current?.querySelector('.step-item.active')?.scrollIntoView({ block: 'nearest' });
@@ -186,13 +188,18 @@ export function StepPanel({ process, step, playing, onStep, hint, onDismissHint,
                         <code>{e}</code>
                       )}
                       {src?.raised && (
-                        <a className="src-link" href={src.raised} target="_blank" rel="noreferrer" title="The line in Microsoft's source where this event is raised">
-                          raised here ↗
-                        </a>
+                        <button className="src-link" onClick={() => openSource(eventSourceReq(e, 'raised')!)} title="Show the line in Microsoft's source where this event is raised">
+                          {'</>'} raised here
+                        </button>
                       )}
                       {src && (
-                        <a className="src-link" href={src.declared} target="_blank" rel="noreferrer" title="Where the event is declared, with its parameters">
-                          declared ↗
+                        <button className="src-link" onClick={() => openSource(eventSourceReq(e, 'declared')!)} title="Show where the event is declared, with its parameters">
+                          {'</>'} declared
+                        </button>
+                      )}
+                      {src && (
+                        <a className="src-link muted-link" href={src.raised ?? src.declared} target="_blank" rel="noreferrer" title="Open on github.com">
+                          GitHub ↗
                         </a>
                       )}
                     </div>

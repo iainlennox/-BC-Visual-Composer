@@ -133,8 +133,11 @@ plus `git`) takes a shallow, sparse clone of just those folders into `.cache/bca
 
 Links are pinned to the commit the clone is at, so line numbers stay right as Microsoft changes the code. Use
 `--refresh` to move to the latest `main`, then re-run `npm run check`. In the app, the detail panel has
-**View source on GitHub**, a step's integration events link to **raised here** and **declared**, and each event in
-the Learn list links to its line.
+**View source**, a step's integration events have **raised here** and **declared**, and each event in the Learn list
+has **Source, line N**. These open an in-app viewer (`src/components/SourceViewer.tsx`) that fetches the file from
+`raw.githubusercontent.com` (GitHub pages can't be framed; the raw files allow cross-origin fetches), highlights AL,
+scrolls to and marks the lines, and has find-in-file and **Open on GitHub**. A small **GitHub ↗** link sits next to
+each one for anyone who'd rather go straight there.
 
 What is *not* verified by Learn: the step order, which codeunit calls which, and the sample data. These are a teaching model
 built from how Base Application posting works. The declared permissions on each codeunit are a useful cross-check.

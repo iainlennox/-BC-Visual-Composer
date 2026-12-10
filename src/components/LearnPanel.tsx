@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { obj } from '../data/catalog';
 import { appLabel, learnInfo, loadEvents, permWords, subscriberStub, type LearnEvent } from '../data/learn';
-import { lineUrl, loadEventLines } from '../data/source';
+import { lineSourceReq, lineUrl, loadEventLines } from '../data/source';
+import { useOpenSource } from './SourceViewer';
 
 interface Props {
   objKey: string;
@@ -14,6 +15,7 @@ export function LearnPanel({ objKey, focusEvent }: Props) {
   const info = learnInfo(objKey);
   const [events, setEvents] = useState<LearnEvent[] | null>(null);
   const [lines, setLines] = useState<Record<string, number>>({});
+  const openSource = useOpenSource();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -105,9 +107,14 @@ export function LearnPanel({ objKey, focusEvent }: Props) {
                         {copied === e.name ? '✓ Copied' : 'Copy subscriber'}
                       </button>
                       {lines[e.name] && (
-                        <a className="src-link" href={lineUrl(objKey, lines[e.name])} target="_blank" rel="noreferrer" title="Where the event is declared in Microsoft's source on GitHub">
-                          {'</>'} Source, line {lines[e.name]} ↗
-                        </a>
+                        <>
+                          <button className="src-link" onClick={() => openSource(lineSourceReq(objKey, lines[e.name], e.name)!)} title="Show where the event is declared in Microsoft's source">
+                            {'</>'} Source, line {lines[e.name]}
+                          </button>
+                          <a className="src-link muted-link" href={lineUrl(objKey, lines[e.name])} target="_blank" rel="noreferrer" title="Open on github.com">
+                            GitHub ↗
+                          </a>
+                        </>
                       )}
                     </div>
                   </div>
