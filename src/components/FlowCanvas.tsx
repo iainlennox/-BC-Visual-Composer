@@ -24,6 +24,67 @@ const FOCUS_OPTIONS: { mode: FocusMode; label: string; title: string }[] = [
   { mode: 'off', label: 'All', title: 'Show every object at full strength' },
 ];
 
+/** The Focus buttons (Hide / Fade / All), plus anything a view adds after them. */
+export function FocusToggle({ focus, onFocusChange, children }: { focus: FocusMode; onFocusChange: (m: FocusMode) => void; children?: React.ReactNode }) {
+  return (
+    <div className="focus-toggle" role="group" aria-label="Focus mode">
+      <span className="focus-label">Focus</span>
+      {FOCUS_OPTIONS.map((o) => (
+        <button key={o.mode} className={focus === o.mode ? 'on' : ''} title={`${o.title} (F to cycle)`} onClick={() => onFocusChange(o.mode)}>
+          {o.label}
+        </button>
+      ))}
+      {children}
+    </div>
+  );
+}
+
+/**
+ * How strongly to show each object and flow at this step: the current path stands out, what was used
+ * earlier stays as context, and the rest fades or hides (per the focus mode). Shared by the 2D and 3D views.
+ */
+export function useEmphasis(process: Process, step: number, selected: string | null, focus: FocusMode) {
+  const view = useMemo(() => deriveView(process, step), [process, step]);
+  const overview = step < 0;
+  const irrelevant: Emphasis = focus === 'hide' ? 'hidden' : 'dim';
+
+  // Objects at either end of a flow that is happening right now belong to the current path,
+  // even if the step doesn't list them as touched.
+  const onPath = useMemo(() => {
+    const s = new Set<string>();
+    for (const e of view.edges) if (e.state === 'active') s.add(e.from).add(e.to);
+    return s;
+  }, [view]);
+
+  // In the overview, objects no step touches or connects are not part of the process path.
+  const used = useMemo(() => {
+    const s = new Set<string>();
+    for (const [k, v] of view.nodes) if (v.ops.length) s.add(k);
+    for (const e of view.edges) s.add(e.from).add(e.to);
+    return s;
+  }, [view]);
+
+  const nodeEmphasis = (key: string): Emphasis => {
+    if (focus === 'off') return 'normal';
+    if (key === selected) return overview ? 'normal' : 'focus';
+    if (overview) return used.has(key) ? 'normal' : irrelevant;
+    const st = view.nodes.get(key)!.state;
+    if (st === 'active' || onPath.has(key)) return 'focus';
+    if (st === 'done') return 'context';
+    return irrelevant;
+  };
+
+  const edgeEmphasis = (state: string, from: string, to: string): Emphasis => {
+    if (focus === 'off') return 'normal';
+    if (overview) return used.has(from) && used.has(to) ? 'normal' : irrelevant;
+    if (state === 'active') return 'focus';
+    if (state === 'done') return 'context';
+    return irrelevant;
+  };
+
+  return { view, overview, onPath, used, nodeEmphasis, edgeEmphasis };
+}
+
 const FOLLOW_KEY = 'bcvc.follow';
 
 /**
@@ -73,27 +134,9 @@ interface Props {
 }
 
 export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusChange, reserveBottom = 0 }: Props) {
-  const view = useMemo(() => deriveView(process, step), [process, step]);
+  const { view, onPath, used, nodeEmphasis, edgeEmphasis } = useEmphasis(process, step, selected, focus);
   const [follow, setFollow] = useState(() => localStorage.getItem(FOLLOW_KEY) !== 'off');
   useEffect(() => localStorage.setItem(FOLLOW_KEY, follow ? 'on' : 'off'), [follow]);
-  const overview = step < 0;
-  const irrelevant: Emphasis = focus === 'hide' ? 'hidden' : 'dim';
-
-  // Objects at either end of a flow that is happening right now belong to the current path,
-  // even if the step doesn't list them as touched.
-  const onPath = useMemo(() => {
-    const s = new Set<string>();
-    for (const e of view.edges) if (e.state === 'active') s.add(e.from).add(e.to);
-    return s;
-  }, [view]);
-
-  // In the overview, objects no step touches or connects are not part of the process path.
-  const used = useMemo(() => {
-    const s = new Set<string>();
-    for (const [k, v] of view.nodes) if (v.ops.length) s.add(k);
-    for (const e of view.edges) s.add(e.from).add(e.to);
-    return s;
-  }, [view]);
 
   // What to zoom to: the boxes this step touches plus both ends of the flows happening now.
   const followIds = useMemo(() => {
@@ -102,24 +145,6 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
     for (const [k, v] of view.nodes) if (v.state === 'active') s.add(k);
     return [...s];
   }, [view, onPath, step]);
-
-  const nodeEmphasis = (key: string): Emphasis => {
-    if (focus === 'off') return 'normal';
-    if (key === selected) return overview ? 'normal' : 'focus';
-    if (overview) return used.has(key) ? 'normal' : irrelevant;
-    const st = view.nodes.get(key)!.state;
-    if (st === 'active' || onPath.has(key)) return 'focus';
-    if (st === 'done') return 'context';
-    return irrelevant;
-  };
-
-  const edgeEmphasis = (state: string, from: string, to: string): Emphasis => {
-    if (focus === 'off') return 'normal';
-    if (overview) return used.has(from) && used.has(to) ? 'normal' : irrelevant;
-    if (state === 'active') return 'focus';
-    if (state === 'done') return 'context';
-    return irrelevant;
-  };
 
   const nodes = useMemo(() => {
     const lanes: LaneFlowNode[] = process.lanes.map((label, i) => ({
@@ -171,13 +196,7 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
 
   return (
     <>
-    <div className="focus-toggle" role="group" aria-label="Focus mode">
-      <span className="focus-label">Focus</span>
-      {FOCUS_OPTIONS.map((o) => (
-        <button key={o.mode} className={focus === o.mode ? 'on' : ''} title={`${o.title} (F to cycle)`} onClick={() => onFocusChange(o.mode)}>
-          {o.label}
-        </button>
-      ))}
+    <FocusToggle focus={focus} onFocusChange={onFocusChange}>
       <span className="focus-sep" />
       <button
         className={follow ? 'on' : ''}
@@ -187,7 +206,7 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
       >
         Follow step
       </button>
-    </div>
+    </FocusToggle>
     <ReactFlow
       key={process.id}
       nodes={nodes}
