@@ -87,6 +87,8 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
         position: { x: n.lane * LANE_W, y: n.row * ROW_H },
         data: { obj: obj(n.obj), state: v.state, ops: v.ops, activeOps: v.activeOps, selected: selected === n.obj, conditional: view.conditional, emphasis: nodeEmphasis(n.obj) },
         selectable: nodeEmphasis(n.obj) !== 'hidden',
+        // Boxes sit above every edge (active edges use zIndex 10), so lines never cross their text.
+        zIndex: 20,
       };
     });
     return [...lanes, ...bc];

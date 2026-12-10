@@ -177,6 +177,8 @@ class ExtContext {
   }
 }
 
+const ROW_GAP = 1.5;
+
 /** Collects lane/row positions while steps are built. */
 class Layout {
   private lane = new Map<string, number>();
@@ -188,16 +190,39 @@ class Layout {
       this.lane.set(key, lane);
     } else if (lane < cur) this.lane.set(key, lane);
   }
-  build(labels: string[]): { lanes: string[]; layout: LayoutNode[] } {
+  /**
+   * Lanes left to right; within a lane, nodes are ordered by the average row of the nodes they connect
+   * to in earlier lanes (fewer crossings). Every other lane is shifted down half a row, so a line that
+   * skips over a lane runs through the gap between its boxes instead of through a box.
+   */
+  build(labels: string[], flows: Flow[] = []): { lanes: string[]; layout: LayoutNode[] } {
     const used = uniq([...this.lane.values()]).sort((a, b) => a - b);
-    const nodes: LayoutNode[] = [];
-    const rowOf = new Map<number, number>();
-    for (const key of this.order) {
-      const l = used.indexOf(this.lane.get(key)!);
-      const r = rowOf.get(l) ?? 0;
-      rowOf.set(l, r + 1);
-      nodes.push({ obj: key, lane: l, row: r * 1.25 });
+    const laneOf = (k: string) => used.indexOf(this.lane.get(k)!);
+    const neighbours = new Map<string, Set<string>>();
+    for (const f of flows) {
+      if (!this.lane.has(f.from) || !this.lane.has(f.to)) continue;
+      if (!neighbours.has(f.from)) neighbours.set(f.from, new Set());
+      if (!neighbours.has(f.to)) neighbours.set(f.to, new Set());
+      neighbours.get(f.from)!.add(f.to);
+      neighbours.get(f.to)!.add(f.from);
     }
+    const row = new Map<string, number>();
+    const nodes: LayoutNode[] = [];
+    used.forEach((_, l) => {
+      const keys = this.order.filter((k) => laneOf(k) === l);
+      const bary = new Map<string, number>();
+      keys.forEach((k, i) => {
+        const placed = [...(neighbours.get(k) ?? [])].filter((n) => laneOf(n) < l && row.has(n)).map((n) => row.get(n)!);
+        bary.set(k, placed.length ? placed.reduce((a, b) => a + b, 0) / placed.length : i * ROW_GAP);
+      });
+      keys.sort((a, b) => bary.get(a)! - bary.get(b)!);
+      const offset = l % 2 ? ROW_GAP / 2 : 0;
+      keys.forEach((k, i) => {
+        const r = i * ROW_GAP + offset;
+        row.set(k, r);
+        nodes.push({ obj: k, lane: l, row: r });
+      });
+    });
     return { lanes: used.map((u) => labels[u]), layout: nodes };
   }
 }
@@ -424,7 +449,7 @@ function entryProcess(ctx: ExtContext, e: Entry, hooks: ReturnType<typeof placeH
     steps.push(s);
   });
 
-  const { lanes, layout: nodes } = layout.build(LANES);
+  const { lanes, layout: nodes } = layout.build(LANES, steps.flatMap((s) => s.flows ?? []));
   return {
     id: e.processId,
     name: e.processName,
@@ -446,7 +471,8 @@ function mapProcess(ctx: ExtContext, entries: Entry[], built: Process[]): Proces
     const sb = new StepBuilder();
     for (const s of p.steps) {
       for (const t of s.touches) sb.add(t.obj, t.op);
-      for (const f of s.flows ?? []) sb.flow(f.from, f.to, f.label);
+      // No labels on the map: it shows whole call chains at once, and the labels would pile up.
+      for (const f of s.flows ?? []) sb.flow(f.from, f.to);
     }
     for (const n of p.layout) layout.place(n.obj, LANES.indexOf(p.lanes[n.lane]));
     const d = describeTrace(ctx, e);
@@ -459,7 +485,7 @@ function mapProcess(ctx: ExtContext, entries: Entry[], built: Process[]): Proces
       notes: [{ title: 'Walk through it', text: `Step through ${procIn(e.p.name, e.o.name)} one procedure at a time.`, links: [{ label: e.processName, processId: e.processId }] }],
     };
   });
-  const { lanes, layout: nodes } = layout.build(LANES);
+  const { lanes, layout: nodes } = layout.build(LANES, steps.flatMap((s) => s.flows ?? []));
   const m = ctx.ext.parsed.manifest;
   const counts = ctx.ext.parsed.objects.reduce<Record<string, number>>((acc, o) => ((acc[o.kind] = (acc[o.kind] ?? 0) + 1), acc), {});
   return {
