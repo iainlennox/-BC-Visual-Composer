@@ -72,11 +72,16 @@ const readLayout = (): PanelLayout => {
     return DEFAULT_LAYOUT;
   }
 };
-const VIEW_KEY = 'bcvc.view';
+// The view is remembered separately for extension walkthroughs (which have a sequence diagram,
+// and open in it by default) and for standard processes (diagram by default).
 type View = 'diagram' | 'sequence' | '3d';
-const readView = (): View => {
-  const v = localStorage.getItem(VIEW_KEY);
-  return v === 'diagram' || v === '3d' ? v : 'sequence';
+type ViewKind = 'ext' | 'std';
+const VIEW_KEY: Record<ViewKind, string> = { ext: 'bcvc.view.ext', std: 'bcvc.view.std' };
+const readView = (kind: ViewKind): View => {
+  // Before the split there was one setting, 'bcvc.view': it carries over to both.
+  const v = localStorage.getItem(VIEW_KEY[kind]) ?? localStorage.getItem('bcvc.view');
+  if (kind === 'ext') return v === 'diagram' || v === '3d' ? v : 'sequence';
+  return v === '3d' ? '3d' : 'diagram';
 };
 const readFocus = (): FocusMode => {
   const v = localStorage.getItem(FOCUS_KEY) as FocusMode | null;
@@ -120,8 +125,7 @@ export default function App() {
   const [focus, setFocus] = useState<FocusMode>(readFocus);
   useEffect(() => localStorage.setItem(FOCUS_KEY, focus), [focus]);
   // Extension walkthroughs can also be shown as a sequence diagram (calls in order, top to bottom).
-  const [view, setView] = useState<View>(readView);
-  useEffect(() => localStorage.setItem(VIEW_KEY, view), [view]);
+  const [views, setViews] = useState<Record<ViewKind, View>>(() => ({ ext: readView('ext'), std: readView('std') }));
   const [panels, setPanels] = useState(readLayout);
   useEffect(() => localStorage.setItem(LAYOUT_KEY, JSON.stringify(panels)), [panels]);
   const setPanel = <K extends keyof PanelLayout>(k: K, v: PanelLayout[K]) => setPanels((p) => ({ ...p, [k]: v }));
@@ -143,6 +147,12 @@ export default function App() {
   const [row, setRow] = useState(-1);
 
   const process = processes.find((p) => p.id === procId) ?? processes[0];
+  const viewKind: ViewKind = hasSequence(process) ? 'ext' : 'std';
+  const view = views[viewKind];
+  const setView = (v: View) => {
+    setViews((cur) => ({ ...cur, [viewKind]: v }));
+    localStorage.setItem(VIEW_KEY[viewKind], v);
+  };
   const last = process.steps.length - 1;
   useEffect(() => {
     if (process.id !== procId) setProcId(process.id);
@@ -519,7 +529,7 @@ export default function App() {
                 </button>
               )}
               <button
-                className={view === 'diagram' || (view === 'sequence' && !hasSequence(process)) ? 'on' : ''}
+                className={view === 'diagram' ? 'on' : ''}
                 onClick={() => setView('diagram')}
                 title="Which objects are involved and how they connect"
               >
