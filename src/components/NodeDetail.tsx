@@ -3,7 +3,7 @@ import { obj, objectTitle } from '../data/catalog';
 import { stepsTouching } from '../state';
 import { OpBadge } from './OpBadge';
 import { LearnPanel } from './LearnPanel';
-import { objectSourceReq, sourceFile, sourceUrl } from '../data/source';
+import { extSourceReq, objectSourceReq, sourceFile, sourceUrl } from '../data/source';
 import { useOpenSource } from './SourceViewer';
 import { isConditional } from './StepPanel';
 
@@ -33,6 +33,7 @@ export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Pro
   const o = obj(objKey);
   const openSource = useOpenSource();
   const uses = stepsTouching(process, objKey);
+  const extTitle = objectTitle(o);
   return (
     <aside className="node-detail">
       <div className="nd-head">
@@ -80,15 +81,34 @@ export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Pro
           <div className="sub-title">From extension</div>
           <div className="ext-src">
             <span className="ext-tag">EXT</span> {o.ext.extension}
-            <div className="muted"><code>{o.ext.file}</code></div>
+          </div>
+          <div className="src-row">
+            <button
+              className="src-btn"
+              onClick={() => openSource(extSourceReq(o.ext!, extTitle))}
+              title="Read this object's AL source here. It comes from the files you loaded and stays in this browser."
+            >
+              <span className="src-icon">{'</>'}</span>
+              <span>
+                View source
+                <span className="src-file">{o.ext.file}</span>
+              </span>
+            </button>
           </div>
           {o.ext.procedures.length > 0 && (
             <>
               <div className="sub-title">Procedures &amp; triggers</div>
               <div className="ext-procs">
                 {o.ext.procedures.map((p) => (
-                  <div key={p.name} className="ext-proc">
-                    <code>{p.name}</code> <span className="muted">{p.access}</span>
+                  <div key={`${p.name}-${p.line}`} className="ext-proc">
+                    <button
+                      className="ext-proc-link"
+                      onClick={() => openSource(extSourceReq(o.ext!, `${p.name} · ${extTitle}`, { line: p.line, label: p.access === 'trigger' ? 'trigger' : 'procedure' }))}
+                      title={`Show ${p.name} in the source (line ${p.line})`}
+                    >
+                      <code>{p.name}</code>
+                    </button>{' '}
+                    <span className="muted">{p.access}</span>
                     {p.subscribes && <div className="ext-sub">subscribes to {p.subscribes}</div>}
                     {p.publishes && <div className="ext-sub">publishes an event</div>}
                   </div>

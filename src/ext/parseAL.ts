@@ -45,6 +45,8 @@ export interface Procedure {
   /** Conditions under which the procedure exits early ("if X then exit"). */
   guards: string[];
   comment?: string;
+  /** Line of the procedure or trigger keyword in its file (1-based). */
+  line: number;
 }
 
 export interface ALObject {
@@ -56,6 +58,8 @@ export interface ALObject {
   description?: string;
   sourceTable?: string;
   file: string;
+  /** Line of the object's declaration in its file (1-based). */
+  line: number;
   procedures: Procedure[];
   vars: VarDecl[];
   labels: Record<string, string>;
@@ -237,6 +241,19 @@ export function parseFile(file: SourceFile): { objects: ALObject[]; warnings: st
   const s = scan(file.text.replace(/^﻿/, ''));
   const { code, nc, depth } = s;
   const objects: ALObject[] = [];
+  // Offset -> line number, for linking to the source viewer.
+  const breaks: number[] = [];
+  for (let i = code.indexOf('\n'); i >= 0; i = code.indexOf('\n', i + 1)) breaks.push(i);
+  const lineAt = (pos: number) => {
+    let lo = 0;
+    let hi = breaks.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (breaks[mid] < pos) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo + 1;
+  };
 
   const headerRe = new RegExp(String.raw`^[ \t]*(${OBJECT_KINDS})\s+(?:(\d+)\s+)?(${NAME})(?:\s+extends\s+(${NAME}))?`, 'gim');
   for (const h of code.matchAll(headerRe)) {
@@ -255,6 +272,7 @@ export function parseFile(file: SourceFile): { objects: ALObject[]; warnings: st
       name: cleanName(rawName),
       extends: h[4] ? cleanName(h[4]) : undefined,
       file: file.path,
+      line: lineAt(start + (h[0].length - h[0].trimStart().length)),
       procedures: [],
       vars: [],
       labels: {},
@@ -291,6 +309,7 @@ export function parseFile(file: SourceFile): { objects: ALObject[]; warnings: st
     );
     const decls = [...bodyCode.matchAll(declRe)].map((m) => ({
       at: m.index!,
+      kw: m.index! + m[0].search(/\b(?:procedure|trigger)\b/i),
       attrStart: m.index! + (m[0].length - m[0].trimStart().length),
       declEnd: m.index! + m[0].length,
       attrs: bodyNc.slice(m.index!, m.index! + m[1].length),
@@ -319,6 +338,7 @@ export function parseFile(file: SourceFile): { objects: ALObject[]; warnings: st
 
       const p: Procedure = {
         name,
+        line: lineAt(body.from + d.kw),
         type: d.type,
         access: d.type === 'trigger' ? 'local' : d.access,
         params: parseVarDecls(d.params),

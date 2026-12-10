@@ -1,4 +1,5 @@
 import generated from './source.generated.json';
+import type { BCObject, ExtObjectInfo } from '../model';
 
 // Where each object and event lives in Microsoft's published source (github.com/microsoft/BCApps),
 // found by scripts/source_sync.py. Links are pinned to one commit, so line numbers stay right.
@@ -86,10 +87,52 @@ export function lineSourceReq(key: string, line: number, title: string): SourceR
   return o && { path: o.path, line, marks: [{ line, label: 'declared' }], title };
 }
 
+// ---------- Loaded extensions' own source ----------
+
+// Extension files are kept in this browser (see ext/store) and read from memory: never fetched or sent anywhere.
+// Their viewer paths look like "ext:<slug>/<file path>".
+const LOCAL = 'ext:';
+const localFiles = new Map<string, string>();
+const localNames = new Map<string, string>();
+
+/** Called whenever the loaded extensions change. */
+export function setLocalSources(exts: { slug: string; parsed: { manifest: { name: string } }; files: { path: string; text: string }[] }[]) {
+  localFiles.clear();
+  localNames.clear();
+  for (const e of exts) {
+    localNames.set(e.slug, e.parsed.manifest.name);
+    for (const f of e.files) localFiles.set(`${LOCAL}${e.slug}/${f.path}`, f.text);
+  }
+}
+
+export const isLocalPath = (path: string) => path.startsWith(LOCAL);
+/** For a local path: the extension's name and the file's own path. */
+export function localInfo(path: string): { extension: string; file: string } {
+  const rest = path.slice(LOCAL.length);
+  const slug = rest.slice(0, rest.indexOf('/'));
+  return { extension: localNames.get(slug) ?? slug, file: rest.slice(slug.length + 1) };
+}
+
+/** An extension object's source, at its declaration (or at a line, e.g. a procedure, marked with a label). */
+export function extSourceReq(ext: ExtObjectInfo, title: string, at?: { line: number; label: string }): SourceRequest {
+  return { path: `${LOCAL}${ext.slug}/${ext.file}`, line: at?.line ?? ext.line, marks: at ? [at] : undefined, title };
+}
+
+/** The source to show for any object: Microsoft's from GitHub, or a loaded extension's from this browser. */
+export function sourceReqFor(o: BCObject, title: string): SourceRequest | undefined {
+  return o.ext ? extSourceReq(o.ext, title) : objectSourceReq(o.key, title);
+}
+
 const files = new Map<string, Promise<string[]>>();
 
 /** Fetch an .al file from raw.githubusercontent.com (CORS-enabled), pinned to the synced commit. Kept for the session. */
 export function fetchSource(path: string): Promise<string[]> {
+  if (isLocalPath(path)) {
+    const text = localFiles.get(path);
+    return text === undefined
+      ? Promise.reject(new Error('this extension is no longer loaded'))
+      : Promise.resolve(text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n'));
+  }
   if (!files.has(path)) {
     const p = fetch(rawUrl(path)).then((r) => {
       if (!r.ok) throw new Error(`GitHub returned ${r.status}`);

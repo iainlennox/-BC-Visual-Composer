@@ -42,11 +42,15 @@ export interface BCObject {
 
 export interface ExtObjectInfo {
   extension: string;
+  /** The loaded extension's slug: with file, finds the source kept in this browser. */
+  slug: string;
   file: string;
+  /** Line of the object's declaration in file. */
+  line: number;
   /** e.g. 'pageextension', 'tableextension' */
   alKind: string;
   extends?: string;
-  procedures: { name: string; access: string; subscribes?: string; publishes?: boolean }[];
+  procedures: { name: string; access: string; subscribes?: string; publishes?: boolean; line: number }[];
 }
 
 export interface Touch {

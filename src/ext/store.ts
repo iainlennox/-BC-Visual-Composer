@@ -3,6 +3,7 @@
 import { parseExtension, parseManifest } from './parseAL';
 import { slugify, type LoadedExtension } from './build';
 import type { ExtensionSource } from './load';
+import { setLocalSources } from '../data/source';
 
 const KEY = 'bcvc.extensions';
 const OVERLAY_KEY = 'bcvc.extOverlays';
@@ -21,13 +22,16 @@ export interface StoreState {
 
 export function toLoaded(sources: Stored[]): LoadedExtension[] {
   const used = new Set<string>();
-  return sources.map((s) => {
+  const loaded = sources.map((s) => {
     const manifest = s.manifest ? parseManifest(s.manifest, s.name) : { name: s.name };
     let slug = slugify(manifest.name);
     for (let n = 2; used.has(slug); n++) slug = `${slugify(manifest.name)}-${n}`;
     used.add(slug);
-    return { slug, parsed: parseExtension(manifest, s.files) };
+    return { slug, parsed: parseExtension(manifest, s.files), files: s.files };
   });
+  // The source viewer reads extension files from here; they never leave the browser.
+  setLocalSources(loaded);
+  return loaded;
 }
 
 export function loadStored(): StoreState {
