@@ -737,6 +737,7 @@ button.src-link { background: none; border: none; padding: 0; font-family: inher
 }
 .src-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px 10px 14px; background: var(--panel); border-bottom: 1px solid var(--border); }
 .src-title { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 260px; }
+.src-title > div { min-width: 0; }
 .src-title strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
 .src-path { font: 11px 'JetBrains Mono', ui-monospace, monospace; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
 .src-path b { color: #cbd5e1; font-weight: 500; }
