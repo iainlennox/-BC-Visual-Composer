@@ -755,11 +755,11 @@ button.src-link { background: none; border: none; padding: 0; font-family: inher
 .src-viewer .close:hover { color: var(--text); }
 .src-dock { background: none; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; color: var(--muted); padding: 4px 10px; white-space: nowrap; }
 .src-dock:hover { color: var(--text); border-color: var(--accent); }
-/* Docked: a panel at the right of the page, beside the diagram. */
-.src-viewer.src-docked {
-  width: var(--source-w, 50vw); height: auto; flex: none; border: none; border-radius: 0; box-shadow: none;
-  animation: src-slide .28s cubic-bezier(.2,.8,.2,1);
-}
+/* Docked: a column at the right of the page, beside the diagram: the source on top, the details under it. */
+.dock-none { display: contents; }
+.dock-col { width: var(--source-w, 50vw); flex: none; display: flex; flex-direction: column; min-height: 0; animation: src-slide .28s cubic-bezier(.2,.8,.2,1); }
+.src-viewer.src-docked { width: auto; height: auto; flex: 1; min-height: 0; border: none; border-radius: 0; box-shadow: none; animation: none; }
+.dock-col .node-detail { width: auto; height: var(--dock-detail-h, 45%); flex: none; animation: fade-up .2s ease-out; }
 @keyframes src-slide { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .src-body { flex: 1; overflow: auto; position: relative; outline: none; }
