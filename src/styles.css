@@ -752,6 +752,14 @@ button.src-link { background: none; border: none; padding: 0; font-family: inher
 .src-gh:hover { background: #2563eb; }
 .src-viewer .close { background: none; border: none; font-size: 22px; line-height: 1; color: var(--muted); padding: 0 4px; }
 .src-viewer .close:hover { color: var(--text); }
+.src-dock { background: none; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; color: var(--muted); padding: 4px 10px; white-space: nowrap; }
+.src-dock:hover { color: var(--text); border-color: var(--accent); }
+/* Docked: a panel at the right of the page, beside the diagram. */
+.src-viewer.src-docked {
+  width: var(--source-w, 50vw); height: auto; flex: none; border: none; border-radius: 0; box-shadow: none;
+  animation: src-slide .28s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes src-slide { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .src-body { flex: 1; overflow: auto; position: relative; outline: none; }
 .src-msg { padding: 24px; color: var(--muted); }

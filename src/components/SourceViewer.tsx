@@ -48,7 +48,15 @@ function highlight(line: string): ReactNode[] {
 
 // ---------- The viewer ----------
 
-export function SourceViewer({ req, onClose }: { req: SourceRequest; onClose: () => void }) {
+interface Props {
+  req: SourceRequest;
+  /** true = a panel beside the diagram; false = a pop-up over everything. */
+  docked: boolean;
+  onDock: (docked: boolean) => void;
+  onClose: () => void;
+}
+
+export function SourceViewer({ req, docked, onDock, onClose }: Props) {
   const [lines, setLines] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [focus, setFocus] = useState(req.line);
@@ -83,7 +91,21 @@ export function SourceViewer({ req, onClose }: { req: SourceRequest; onClose: ()
     if (!lines || !scroller.current) return;
     setViewH(scroller.current.clientHeight);
     jump(req.line);
-  }, [lines]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lines, req]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Switching between pop-up and docked builds a new scroller: keep the focused line in view.
+  useLayoutEffect(() => {
+    if (lines) jump(focus);
+  }, [docked]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep the visible-row count right as the panel or window changes size.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setViewH(el.clientHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [docked, lines === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -120,9 +142,14 @@ export function SourceViewer({ req, onClose }: { req: SourceRequest; onClose: ()
   const last = lines ? Math.min(lines.length, Math.ceil((scrollTop + viewH) / ROW) + OVERSCAN) : 0;
   const gutter = lines ? String(lines.length).length : 4;
 
-  return (
-    <div className="modal-backdrop src-backdrop" onMouseDown={onClose}>
-      <div className="src-viewer" role="dialog" aria-modal="true" aria-label={`Source: ${file}`} onMouseDown={(e) => e.stopPropagation()}>
+  const viewer = (
+      <div
+        className={`src-viewer ${docked ? 'src-docked' : ''}`}
+        role={docked ? 'complementary' : 'dialog'}
+        aria-modal={docked ? undefined : true}
+        aria-label={`Source: ${file}`}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <div className="src-head">
           <div className="src-title">
             <span className="src-icon">{'</>'}</span>
@@ -162,6 +189,14 @@ export function SourceViewer({ req, onClose }: { req: SourceRequest; onClose: ()
             <a className="src-gh" href={githubUrl(req.path, focus)} target="_blank" rel="noreferrer" title="Open this file at this line on github.com">
               Open on GitHub ↗
             </a>
+            <button
+              className="src-dock"
+              onClick={() => onDock(!docked)}
+              title={docked ? 'Pop the source out over the page' : 'Dock the source beside the diagram, so you can see both'}
+              aria-label={docked ? 'Pop out' : 'Dock beside the diagram'}
+            >
+              {docked ? '⧉ Pop out' : '◨ Dock to side'}
+            </button>
             <button className="close" onClick={onClose} aria-label="Close">
               ×
             </button>
@@ -207,6 +242,12 @@ export function SourceViewer({ req, onClose }: { req: SourceRequest; onClose: ()
           <span>{lines ? `${lines.length.toLocaleString()} lines · line ${focus}` : ''}</span>
         </div>
       </div>
+  );
+
+  if (docked) return viewer;
+  return (
+    <div className="modal-backdrop src-backdrop" onMouseDown={onClose}>
+      {viewer}
     </div>
   );
 }
