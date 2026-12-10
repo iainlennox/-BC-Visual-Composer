@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { SOURCE_COMMIT, fetchSource, githubUrl, type SourceRequest } from '../data/source';
+import { SOURCE_COMMIT, fetchSource, githubUrl, isLocalPath, localInfo, type SourceRequest } from '../data/source';
 
 /** Opens the in-app source viewer. Provided by App. */
 export const SourceContext = createContext<(req: SourceRequest) => void>(() => {});
@@ -65,8 +65,11 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
   const [query, setQuery] = useState('');
   const [hit, setHit] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
-  const file = req.path.split('/').pop()!;
-  const folder = req.path.slice(0, -file.length - 1);
+  // A loaded extension's file is read from this browser; Microsoft's come from GitHub.
+  const local = isLocalPath(req.path) ? localInfo(req.path) : null;
+  const shownPath = local ? local.file : req.path;
+  const file = shownPath.split('/').pop()!;
+  const folder = shownPath.slice(0, -file.length - 1);
 
   useEffect(() => {
     let live = true;
@@ -154,9 +157,12 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
           <div className="src-title">
             <span className="src-icon">{'</>'}</span>
             <div>
-              <strong>{req.title}</strong>
-              <div className="src-path" title={req.path}>
-                {folder}/<b>{file}</b>
+              <strong>
+                {local && <span className="ext-tag" title={`From your extension ${local.extension}`}>EXT</span>} {req.title}
+              </strong>
+              <div className="src-path" title={shownPath}>
+                {folder && `${folder}/`}
+                <b>{file}</b>
               </div>
             </div>
           </div>
@@ -186,9 +192,11 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
               />
               {query.trim().length >= 2 && <span className="muted">{matches.length ? `${hit + 1} / ${matches.length}` : 'none'}</span>}
             </div>
-            <a className="src-gh" href={githubUrl(req.path, focus)} target="_blank" rel="noreferrer" title="Open this file at this line on github.com">
-              Open on GitHub ↗
-            </a>
+            {!local && (
+              <a className="src-gh" href={githubUrl(req.path, focus)} target="_blank" rel="noreferrer" title="Open this file at this line on github.com">
+                Open on GitHub ↗
+              </a>
+            )}
             <button
               className="src-dock"
               onClick={() => onDock(!docked)}
@@ -204,13 +212,15 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
         </div>
 
         <div className="src-body" ref={scroller} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)} tabIndex={0}>
-          {!lines && !error && <div className="src-msg">Loading {file} from GitHub…</div>}
+          {!lines && !error && <div className="src-msg">Loading {file}{local ? '' : ' from GitHub'}…</div>}
           {error && (
             <div className="src-msg">
               Couldn&apos;t load the file ({error}).{' '}
-              <a href={githubUrl(req.path, req.line)} target="_blank" rel="noreferrer">
-                Open it on GitHub instead ↗
-              </a>
+              {!local && (
+                <a href={githubUrl(req.path, req.line)} target="_blank" rel="noreferrer">
+                  Open it on GitHub instead ↗
+                </a>
+              )}
             </div>
           )}
           {lines && (
@@ -220,7 +230,7 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
                 const cls = [n === focus && 'focus', marks.has(n) && 'mark', matchSet.has(n) && 'hit'].filter(Boolean).join(' ');
                 return (
                   <div key={n} className={`src-line ${cls}`} style={{ top: (n - 1) * ROW }}>
-                    <button className="src-ln" onClick={() => setFocus(n)} title="Select this line (Open on GitHub goes here)">
+                    <button className="src-ln" onClick={() => setFocus(n)} title={local ? 'Select this line' : 'Select this line (Open on GitHub goes here)'}>
                       {n}
                     </button>
                     <code>{highlight(text)}</code>
@@ -233,12 +243,18 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
         </div>
 
         <div className="src-foot">
-          <span>
-            <a href="https://github.com/microsoft/BCApps" target="_blank" rel="noreferrer">
-              microsoft/BCApps
-            </a>{' '}
-            at <code>{SOURCE_COMMIT.slice(0, 7)}</code> · MIT licence
-          </span>
+          {local ? (
+            <span title="Read from the files you loaded. They stay in this browser and are never uploaded.">
+              Your extension: <b>{local.extension}</b> · kept only in this browser
+            </span>
+          ) : (
+            <span>
+              <a href="https://github.com/microsoft/BCApps" target="_blank" rel="noreferrer">
+                microsoft/BCApps
+              </a>{' '}
+              at <code>{SOURCE_COMMIT.slice(0, 7)}</code> · MIT licence
+            </span>
+          )}
           <span>{lines ? `${lines.length.toLocaleString()} lines · line ${focus}` : ''}</span>
         </div>
       </div>

@@ -12,7 +12,7 @@ import { Logo, WELCOME_KEY, Welcome } from './components/Welcome';
 import { VERSION, resetApp } from './version';
 import { Tour, type TourApi } from './components/Tour';
 import { SourceContext, SourceViewer } from './components/SourceViewer';
-import { objectSourceReq, type SourceRequest } from './data/source';
+import { sourceReqFor, type SourceRequest } from './data/source';
 
 /** The process the welcome tour plays. */
 const TOUR_PROCESS = 'sales-order-post';
@@ -188,7 +188,7 @@ export default function App() {
   useEffect(() => {
     const o = selected ? CATALOG[selected] : undefined;
     if (!o || !sourceDockedRef.current) return;
-    const r = objectSourceReq(selected!, objectTitle(o));
+    const r = sourceReqFor(o, objectTitle(o));
     if (r) setSourceReq((cur) => (cur && cur.path !== r.path ? r : cur));
   }, [selected]);
   // The tour's demo run: its caption sits at the bottom of the diagram.

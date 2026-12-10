@@ -99,7 +99,9 @@ class ExtContext {
         description,
         ext: {
           extension: name,
+          slug: ext.slug,
           file: o.file,
+          line: o.line,
           alKind: o.kind,
           extends: o.extends,
           procedures: o.procedures.map((p) => ({
@@ -107,6 +109,7 @@ class ExtContext {
             access: p.type === 'trigger' ? 'trigger' : p.access,
             subscribes: p.subscribes ? `${p.subscribes.objectType} "${p.subscribes.objectName}": ${p.subscribes.event}` : undefined,
             publishes: p.publishes,
+            line: p.line,
           })),
         },
       });

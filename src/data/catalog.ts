@@ -266,8 +266,11 @@ const list: BCObject[] = [
 
 export const CATALOG: Record<string, BCObject> = Object.fromEntries(list.map((x) => [x.key, x]));
 
-/** e.g. 'Codeunit 81 "Sales-Post (Yes/No)"', the source viewer's title for an object. */
-export const objectTitle = (o: BCObject) => `${o.kind[0].toUpperCase() + o.kind.slice(1)} ${o.id} "${o.name}"`;
+/** e.g. 'Codeunit 81 "Sales-Post (Yes/No)"', the source viewer's title for an object (an extension's own kind, e.g. Pageextension). */
+export function objectTitle(o: BCObject) {
+  const kind = o.ext?.alKind ?? o.kind;
+  return `${kind[0].toUpperCase() + kind.slice(1)}${o.id ? ` ${o.id}` : ''} "${o.name}"`;
+}
 
 export function obj(key: string): BCObject {
   const found = CATALOG[key];
