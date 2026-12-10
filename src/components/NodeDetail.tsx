@@ -1,5 +1,5 @@
 import type { Process } from '../model';
-import { obj } from '../data/catalog';
+import { obj, objectTitle } from '../data/catalog';
 import { stepsTouching } from '../state';
 import { OpBadge } from './OpBadge';
 import { LearnPanel } from './LearnPanel';
@@ -106,7 +106,7 @@ export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Pro
               <button
                 className="src-btn"
                 onClick={() => {
-                  const r = objectSourceReq(objKey, `${o.kind[0].toUpperCase() + o.kind.slice(1)} ${o.id} "${o.name}"`);
+                  const r = objectSourceReq(objKey, objectTitle(o));
                   if (r) openSource(r);
                 }}
                 title="Read Microsoft's AL source for this object here, without leaving the page"

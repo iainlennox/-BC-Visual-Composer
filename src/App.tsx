@@ -12,7 +12,7 @@ import { Logo, WELCOME_KEY, Welcome } from './components/Welcome';
 import { VERSION, resetApp } from './version';
 import { Tour, type TourApi } from './components/Tour';
 import { SourceContext, SourceViewer } from './components/SourceViewer';
-import type { SourceRequest } from './data/source';
+import { objectSourceReq, type SourceRequest } from './data/source';
 
 /** The process the welcome tour plays. */
 const TOUR_PROCESS = 'sales-order-post';
@@ -26,7 +26,7 @@ import { ProcessList } from './components/ProcessList';
 import { StepPanel } from './components/StepPanel';
 import { NodeDetail } from './components/NodeDetail';
 import { LEARN_GENERATED } from './data/learn';
-import { CATALOG } from './data/catalog';
+import { CATALOG, objectTitle } from './data/catalog';
 
 const PLAY_MS = 3000;
 const FOCUS_KEY = 'bcvc.focus';
@@ -164,6 +164,15 @@ export default function App() {
   const sourceOpenRef = useRef(false);
   // Docked, the viewer sits beside the diagram, so the app's shortcuts keep working.
   sourceOpenRef.current = sourceReq !== null && !panels.sourceDocked;
+  // Docked, the code follows the diagram: picking another box shows that object's source.
+  const sourceDockedRef = useRef(false);
+  sourceDockedRef.current = panels.sourceDocked;
+  useEffect(() => {
+    const o = selected ? CATALOG[selected] : undefined;
+    if (!o || !sourceDockedRef.current) return;
+    const r = objectSourceReq(selected!, objectTitle(o));
+    if (r) setSourceReq((cur) => (cur && cur.path !== r.path ? r : cur));
+  }, [selected]);
   // The tour's demo run: its caption sits at the bottom of the diagram.
   const [tourRunning, setTourRunning] = useState(false);
   const startTour = () => {

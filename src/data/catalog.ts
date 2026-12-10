@@ -266,6 +266,9 @@ const list: BCObject[] = [
 
 export const CATALOG: Record<string, BCObject> = Object.fromEntries(list.map((x) => [x.key, x]));
 
+/** e.g. 'Codeunit 81 "Sales-Post (Yes/No)"', the source viewer's title for an object. */
+export const objectTitle = (o: BCObject) => `${o.kind[0].toUpperCase() + o.kind.slice(1)} ${o.id} "${o.name}"`;
+
 export function obj(key: string): BCObject {
   const found = CATALOG[key];
   if (!found) throw new Error(`Unknown BC object key: ${key}`);
