@@ -4,6 +4,8 @@ import type { Process } from './model';
 import { ExtensionPanel } from './components/ExtensionPanel';
 import { SequenceView, hasSequence, sequenceFor } from './components/SequenceView';
 import type { Nav } from './components/StepPanel';
+import { Splitter } from './components/Splitter';
+import type { CSSProperties } from 'react';
 import { buildExtensions } from './ext/build';
 import { addSources, loadOverlayPref, loadStored, save, saveOverlayPref, toLoaded } from './ext/store';
 import { groupByApp, readDataTransfer, type RawFile } from './ext/load';
@@ -24,6 +26,25 @@ const SPEEDS = [0.5, 1, 2];
 const readSpeed = () => {
   const v = Number(localStorage.getItem(SPEED_KEY));
   return SPEEDS.includes(v) ? v : 1;
+};
+// Panel sizes (px) and which panels are open. Remembered between visits.
+const LAYOUT_KEY = 'bcvc.layout';
+interface PanelLayout {
+  side: number;
+  sideOpen: boolean;
+  steps: number;
+  stepsOpen: boolean;
+  list: number;
+  listOpen: boolean;
+  detail: number;
+}
+const DEFAULT_LAYOUT: PanelLayout = { side: 250, sideOpen: true, steps: 330, stepsOpen: true, list: 290, listOpen: true, detail: 380 };
+const readLayout = (): PanelLayout => {
+  try {
+    return { ...DEFAULT_LAYOUT, ...JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}') };
+  } catch {
+    return DEFAULT_LAYOUT;
+  }
 };
 const VIEW_KEY = 'bcvc.view';
 type View = 'diagram' | 'sequence';
@@ -72,6 +93,21 @@ export default function App() {
   // Extension walkthroughs can also be shown as a sequence diagram (calls in order, top to bottom).
   const [view, setView] = useState<View>(readView);
   useEffect(() => localStorage.setItem(VIEW_KEY, view), [view]);
+  const [panels, setPanels] = useState(readLayout);
+  useEffect(() => localStorage.setItem(LAYOUT_KEY, JSON.stringify(panels)), [panels]);
+  const setPanel = <K extends keyof PanelLayout>(k: K, v: PanelLayout[K]) => setPanels((p) => ({ ...p, [k]: v }));
+  // Keep room for the diagram (and the step text) whatever the other panels are set to.
+  const [winW, setWinW] = useState(window.innerWidth);
+  const [winH, setWinH] = useState(window.innerHeight);
+  useEffect(() => {
+    const onResize = () => {
+      setWinW(window.innerWidth);
+      setWinH(window.innerHeight);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const MIN_MAIN = 420;
   const [speed, setSpeed] = useState(readSpeed);
   useEffect(() => localStorage.setItem(SPEED_KEY, String(speed)), [speed]);
   /** In the sequence view: the current row (one call), or -1 before the first. */
@@ -200,7 +236,7 @@ export default function App() {
   // Keyboard navigation.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input, textarea')) return;
+      if ((e.target as HTMLElement).closest('input, textarea, .splitter')) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         if (e.key === 'ArrowDown' && navRef.current.unit !== 'call') return;
         e.preventDefault();
@@ -225,6 +261,14 @@ export default function App() {
   return (
     <div
       className="app"
+      style={
+        {
+          '--side-w': `${panels.side}px`,
+          '--steps-h': `${panels.steps}px`,
+          '--list-w': `${panels.list}px`,
+          '--detail-w': `${panels.detail}px`,
+        } as CSSProperties
+      }
       onDragOver={(e) => {
         if (![...e.dataTransfer.types].includes('Files')) return;
         e.preventDefault();
@@ -260,6 +304,9 @@ export default function App() {
       </header>
 
       <div className="body">
+        {panels.sideOpen ? (
+        <>
+        <div className="side">
         <ProcessList
           processes={processes}
           planned={PLANNED}
@@ -277,6 +324,25 @@ export default function App() {
             />
           }
         />
+        </div>
+        <Splitter
+          dir="col"
+          label="the sidebar"
+          value={panels.side}
+          min={180}
+          max={Math.max(180, Math.min(520, winW - (selected ? panels.detail : 0) - MIN_MAIN))}
+          sign={1}
+          onChange={(v) => setPanel('side', v)}
+          onToggle={() => setPanel('sideOpen', false)}
+          icon="‹"
+        />
+        </>
+        ) : (
+          <button className="side-rail" onClick={() => setPanel('sideOpen', true)} title="Show the sidebar (processes and your extensions)">
+            <span>›</span>
+            <span className="side-rail-label">Processes</span>
+          </button>
+        )}
 
         <main className="main">
           <div className="canvas">
@@ -306,7 +372,35 @@ export default function App() {
               <FlowCanvas process={process} step={step} selected={selected} onSelect={select} focus={focus} onFocusChange={setFocus} />
             )}
           </div>
+          <Splitter
+            dir="row"
+            label="the step panel"
+            value={panels.steps}
+            min={140}
+            max={Math.max(200, winH - 260)}
+            sign={-1}
+            collapsed={!panels.stepsOpen}
+            onChange={(v) => setPanel('steps', v)}
+            onToggle={() => setPanel('stepsOpen', !panels.stepsOpen)}
+            icon={panels.stepsOpen ? '▾' : '▴'}
+          />
           <StepPanel
+            collapsed={!panels.stepsOpen}
+            listOpen={panels.listOpen}
+            onToggleList={() => setPanel('listOpen', !panels.listOpen)}
+            listSplitter={
+              <Splitter
+                dir="col"
+                label="the step list"
+                value={panels.list}
+                min={180}
+                max={Math.max(180, Math.min(560, winW - (panels.sideOpen ? panels.side : 26) - (selected ? panels.detail : 0) - 380))}
+                sign={1}
+                onChange={(v) => setPanel('list', v)}
+                onToggle={() => setPanel('listOpen', false)}
+                icon="‹"
+              />
+            }
             process={process}
             step={step}
             playing={playing}
@@ -327,6 +421,19 @@ export default function App() {
           />
         </main>
 
+        {selected && (
+          <Splitter
+            dir="col"
+            label="the details panel"
+            value={panels.detail}
+            min={280}
+            max={Math.max(280, Math.min(760, winW - (panels.sideOpen ? panels.side : 26) - MIN_MAIN))}
+            sign={-1}
+            onChange={(v) => setPanel('detail', v)}
+            onToggle={() => select(null)}
+            icon="›"
+          />
+        )}
         {selected && (
           <NodeDetail
             process={process}

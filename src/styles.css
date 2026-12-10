@@ -72,7 +72,7 @@ code { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
 .sub-title { font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; display: flex; align-items: center; gap: 6px; }
 
 /* ---------- Process list ---------- */
-.process-list { width: 250px; flex: none; background: var(--panel); border-right: 1px solid var(--border); overflow-y: auto; overflow-x: hidden; }
+.process-list { width: 100%; height: 100%; flex: none; background: var(--panel); border-right: 1px solid var(--border); overflow-y: auto; overflow-x: hidden; }
 .area { padding: 0 8px 8px; }
 .area-name { font-size: 12px; font-weight: 600; color: var(--text); padding: 8px 6px 2px; }
 .group-name { font-size: 10px; letter-spacing: .6px; text-transform: uppercase; color: #5b6b8a; padding: 6px 8px 3px; }
@@ -170,8 +170,8 @@ code { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; }
 .react-flow__controls button { background: var(--panel-2); border-color: var(--border); fill: var(--text); }
 
 /* ---------- Step panel ---------- */
-.step-panel { height: 330px; flex: none; display: flex; border-top: 1px solid var(--border); background: var(--panel); }
-.step-list { width: 290px; flex: none; overflow-y: auto; border-right: 1px solid var(--border); padding: 0 8px 8px; }
+.step-panel { height: var(--steps-h, 330px); flex: none; display: flex; background: var(--panel); }
+.step-list { width: var(--list-w, 290px); flex: none; overflow-y: auto; border-right: 1px solid var(--border); padding: 0 8px 8px; }
 .step-list .panel-title { padding-left: 4px; }
 .step-item {
   display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left;
@@ -229,7 +229,7 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 td.neg { color: #fca5a5; }
 
 /* ---------- Node detail drawer ---------- */
-.node-detail { width: 380px; flex: none; background: var(--panel); border-left: 1px solid var(--border); padding: 14px 16px; overflow-y: auto; }
+.node-detail { width: var(--detail-w, 380px); flex: none; background: var(--panel); padding: 14px 16px; overflow-y: auto; }
 .nd-head { display: flex; justify-content: space-between; align-items: flex-start; }
 .nd-head h3 { margin: 4px 0 2px; font-size: 17px; }
 .nd-cat { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--cat); font-weight: 600; }
@@ -422,3 +422,49 @@ td.neg { color: #fca5a5; }
 .speed { display: inline-flex; gap: 1px; margin-left: 10px; padding: 2px; border: 1px solid var(--border); border-radius: 6px; }
 .speed button { background: none; border: none; padding: 2px 8px; border-radius: 4px; font-size: 11px; color: var(--muted); }
 .speed button.on { background: var(--panel-2); color: var(--text); }
+
+/* ---------- Resizable / collapsible panels ---------- */
+.side { width: var(--side-w, 250px); flex: none; min-height: 0; display: flex; }
+.splitter { position: relative; flex: none; z-index: 8; background: var(--border); outline: none; touch-action: none; }
+.splitter-col { width: 1px; cursor: col-resize; }
+.splitter-row { height: 1px; cursor: row-resize; }
+/* Wider invisible grab area around the 1px line. */
+.splitter::before { content: ''; position: absolute; }
+.splitter-col::before { inset: 0 -4px; }
+.splitter-row::before { inset: -4px 0; }
+.splitter:hover, .splitter:focus-visible, body.resizing .splitter:active { background: var(--accent); }
+.splitter-btn {
+  position: absolute; z-index: 1; display: grid; place-items: center; padding: 0;
+  width: 18px; height: 18px; border-radius: 9px; font-size: 12px; line-height: 1;
+  background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+  opacity: 0; transition: opacity .15s;
+}
+.splitter-col .splitter-btn { top: 50%; left: -9px; transform: translateY(-50%); }
+.splitter-row .splitter-btn { left: 50%; top: -9px; transform: translateX(-50%); }
+.splitter:hover .splitter-btn, .splitter:focus-visible .splitter-btn, .splitter.is-collapsed .splitter-btn { opacity: 1; }
+.splitter-btn:hover { color: var(--text); border-color: var(--accent); }
+.splitter.is-collapsed { cursor: pointer; }
+body.resizing { user-select: none; }
+body.resizing-col, body.resizing-col * { cursor: col-resize !important; }
+body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
+body.resizing .react-flow, body.resizing .seq { pointer-events: none; }
+
+.side-rail {
+  flex: none; width: 26px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 0;
+  background: var(--panel); border: none; border-right: 1px solid var(--border); color: var(--muted);
+}
+.side-rail:hover { color: var(--text); background: var(--panel-2); }
+.side-rail-label { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; }
+
+.step-panel.is-collapsed { height: auto; }
+.step-panel.is-collapsed .step-body { display: none; }
+.list-toggle { padding: 4px 9px !important; color: var(--muted); }
+.list-toggle.on { color: var(--text); }
+
+/* Toolbar items never break across lines; on a narrow panel the hint goes first. */
+.step-toolbar { flex-wrap: wrap; row-gap: 6px; }
+.step-toolbar > * { white-space: nowrap; flex: none; }
+.step-detail { min-width: 300px; }
+.main { min-width: 320px; }
+@container (max-width: 640px) { .kbd-hint { display: none; } }
+.step-detail { container-type: inline-size; }

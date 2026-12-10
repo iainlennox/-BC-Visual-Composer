@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { Process, RecordSample, StepNote } from '../model';
 import { obj } from '../data/catalog';
 import { OpBadge } from './OpBadge';
@@ -25,6 +25,12 @@ interface Props {
   step: number;
   playing: boolean;
   onStep: (i: number) => void;
+  /** Only the toolbar is shown. */
+  collapsed: boolean;
+  listOpen: boolean;
+  onToggleList: () => void;
+  /** Drag bar between the step list and the step detail. */
+  listSplitter: ReactNode;
   nav: Nav;
   speed: number;
   onSpeed: (s: number) => void;
@@ -34,7 +40,7 @@ interface Props {
   onOpenProcess: (id: string, step?: number) => void;
 }
 
-export function StepPanel({ process, step, playing, onStep, nav, speed, onSpeed, onTogglePlay, onSelectObj, onOpenEvent, onOpenProcess }: Props) {
+export function StepPanel({ process, step, playing, onStep, collapsed, listOpen, onToggleList, listSplitter, nav, speed, onSpeed, onTogglePlay, onSelectObj, onOpenEvent, onOpenProcess }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     listRef.current?.querySelector('.step-item.active')?.scrollIntoView({ block: 'nearest' });
@@ -43,7 +49,9 @@ export function StepPanel({ process, step, playing, onStep, nav, speed, onSpeed,
   const cur = step >= 0 ? process.steps[step] : null;
 
   return (
-    <section className="step-panel">
+    <section className={`step-panel ${collapsed ? 'is-collapsed' : ''}`}>
+      {listOpen && !collapsed && (
+      <>
       <div className="step-list" ref={listRef}>
         <div className="panel-title">Steps</div>
         <button className={`step-item ${step === -1 ? 'active' : ''}`} onClick={() => onStep(-1)}>
@@ -61,9 +69,22 @@ export function StepPanel({ process, step, playing, onStep, nav, speed, onSpeed,
           </button>
         ))}
       </div>
+      {listSplitter}
+      </>
+      )}
 
       <div className="step-detail">
         <div className="step-toolbar">
+          {!collapsed && (
+            <button
+              className={`list-toggle ${listOpen ? 'on' : ''}`}
+              onClick={onToggleList}
+              title={listOpen ? 'Hide the step list' : 'Show the step list'}
+              aria-pressed={listOpen}
+            >
+              ☰
+            </button>
+          )}
           <button onClick={nav.prev} disabled={!nav.canPrev} title={nav.unit === 'call' ? 'Previous call' : 'Previous step'}>◀ Prev</button>
           <button className="primary" onClick={onTogglePlay}>{playing ? '❚❚ Pause' : '▶ Play'}</button>
           <button onClick={nav.next} disabled={!nav.canNext} title={nav.unit === 'call' ? 'Next call' : 'Next step'}>Next ▶</button>
