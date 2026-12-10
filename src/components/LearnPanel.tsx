@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { obj } from '../data/catalog';
 import { appLabel, learnInfo, loadEvents, permWords, subscriberStub, type LearnEvent } from '../data/learn';
+import { lineUrl, loadEventLines } from '../data/source';
 
 interface Props {
   objKey: string;
@@ -12,6 +13,7 @@ export function LearnPanel({ objKey, focusEvent }: Props) {
   const o = obj(objKey);
   const info = learnInfo(objKey);
   const [events, setEvents] = useState<LearnEvent[] | null>(null);
+  const [lines, setLines] = useState<Record<string, number>>({});
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -22,6 +24,7 @@ export function LearnPanel({ objKey, focusEvent }: Props) {
     setQuery('');
     setOpen(null);
     if (info?.eventCount) loadEvents(objKey).then(setEvents);
+    loadEventLines(objKey).then(setLines);
   }, [objKey, info?.eventCount]);
 
   useEffect(() => {
@@ -97,9 +100,16 @@ export function LearnPanel({ objKey, focusEvent }: Props) {
                   <div className="ev-body">
                     {e.description && <p>{e.description}</p>}
                     <pre>{e.signature}</pre>
-                    <button className="copy" onClick={() => copy(e)}>
-                      {copied === e.name ? '✓ Copied' : 'Copy subscriber'}
-                    </button>
+                    <div className="ev-actions">
+                      <button className="copy" onClick={() => copy(e)}>
+                        {copied === e.name ? '✓ Copied' : 'Copy subscriber'}
+                      </button>
+                      {lines[e.name] && (
+                        <a className="src-link" href={lineUrl(objKey, lines[e.name])} target="_blank" rel="noreferrer" title="Where the event is declared in Microsoft's source on GitHub">
+                          {'</>'} Source, line {lines[e.name]} ↗
+                        </a>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

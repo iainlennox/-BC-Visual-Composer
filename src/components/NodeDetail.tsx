@@ -3,6 +3,7 @@ import { obj } from '../data/catalog';
 import { stepsTouching } from '../state';
 import { OpBadge } from './OpBadge';
 import { LearnPanel } from './LearnPanel';
+import { sourceFile, sourceUrl } from '../data/source';
 import { isConditional } from './StepPanel';
 
 interface Props {
@@ -98,6 +99,16 @@ export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Pro
         <p className="muted">A loaded extension uses this object. BC Visual Composer doesn&apos;t model it yet, so there is no verified Microsoft Learn data for it here.</p>
       ) : (
         <>
+          {sourceUrl(objKey) && (
+            <a className="src-btn" href={sourceUrl(objKey)} target="_blank" rel="noreferrer" title="Microsoft's AL source for this object, on GitHub (microsoft/BCApps)">
+              <span className="src-icon">{'</>'}</span>
+              <span>
+                View source on GitHub
+                <span className="src-file">{sourceFile(objKey)}</span>
+              </span>
+              <span className="src-arrow">↗</span>
+            </a>
+          )}
           <div className="sub-title">Microsoft Learn</div>
           <LearnPanel objKey={objKey} focusEvent={focusEvent} />
         </>

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "check": "tsx scripts/check.ts",
     "learn": "python3 -I scripts/learn_sync.py",
+    "source": "python3 -I scripts/source_sync.py",
     "ext-check": "tsx scripts/ext-check.ts"
   },
   "dependencies": {

@@ -48,6 +48,7 @@ npm install
 npm run dev      # http://localhost:3000
 npm run check    # validate process data (unknown objects, layout overlaps, G/L balance)
 npm run learn    # verify every object ID/name and event name against Microsoft Learn, refresh official metadata
+npm run source   # find every object and event in Microsoft's AL source (microsoft/BCApps) for "View source" links
 ```
 
 Keys: `←` `→` step, `Space` play/pause, `Esc` closes the detail panel. The URL (`#sales-order-post/7`) links to a specific step.
@@ -118,6 +119,22 @@ and `python3 scripts/learn_lookup.py codeunit "Sales Post Invoice" --events` hel
 
 In the app, every object's detail panel shows the Learn data, and each event has a **Copy subscriber** button that
 generates an `[EventSubscriber]` stub from the real signature.
+
+## Links to Microsoft's source
+
+Microsoft publishes the Base Application, Business Foundation and System Application source in
+[microsoft/BCApps](https://github.com/microsoft/BCApps). `npm run source` (`scripts/source_sync.py`, standard library
+plus `git`) takes a shallow, sparse clone of just those folders into `.cache/bcapps` (about 250 MB), then:
+
+- finds each catalog object's `.al` file by its `codeunit 81 "…"` header and checks the name matches;
+- finds the line where each referenced event is declared and the first line where it is raised;
+- writes `src/data/source.generated.json` (bundled) and `public/source/<key>.json` (the line of every event an
+  object declares, lazy-loaded), and exits non-zero if anything can't be found.
+
+Links are pinned to the commit the clone is at, so line numbers stay right as Microsoft changes the code. Use
+`--refresh` to move to the latest `main`, then re-run `npm run check`. In the app, the detail panel has
+**View source on GitHub**, a step's integration events link to **raised here** and **declared**, and each event in
+the Learn list links to its line.
 
 What is *not* verified by Learn: the step order, which codeunit calls which, and the sample data. These are a teaching model
 built from how Base Application posting works. The declared permissions on each codeunit are a useful cross-check.

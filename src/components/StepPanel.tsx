@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { eventSource } from '../data/source';
 import type { Fact, Process, RecordSample, StepNote } from '../model';
 import { obj } from '../data/catalog';
 import { OpBadge } from './OpBadge';
@@ -174,12 +175,27 @@ export function StepPanel({ process, step, playing, onStep, hint, onDismissHint,
                 <div className="sub-title">Integration events (extension points)</div>
                 {cur.events.map((e) => {
                   const ref = parseEventRef(e);
-                  return ref ? (
-                    <button key={e} className="ev-ref" title="Verified on Microsoft Learn: click for signature and subscriber stub" onClick={() => onOpenEvent(ref.key, ref.event)}>
-                      <span className="verified-dot">✓</span> <code>{e}</code>
-                    </button>
-                  ) : (
-                    <code key={e}>{e}</code>
+                  const src = eventSource(e);
+                  return (
+                    <div key={e} className="ev-row">
+                      {ref ? (
+                        <button className="ev-ref" title="Verified on Microsoft Learn: click for signature and subscriber stub" onClick={() => onOpenEvent(ref.key, ref.event)}>
+                          <span className="verified-dot">✓</span> <code>{e}</code>
+                        </button>
+                      ) : (
+                        <code>{e}</code>
+                      )}
+                      {src?.raised && (
+                        <a className="src-link" href={src.raised} target="_blank" rel="noreferrer" title="The line in Microsoft's source where this event is raised">
+                          raised here ↗
+                        </a>
+                      )}
+                      {src && (
+                        <a className="src-link" href={src.declared} target="_blank" rel="noreferrer" title="Where the event is declared, with its parameters">
+                          declared ↗
+                        </a>
+                      )}
+                    </div>
                   );
                 })}
               </div>
