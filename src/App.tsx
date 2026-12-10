@@ -19,7 +19,8 @@ const TOUR_PROCESS = 'sales-order-post';
 import type { CSSProperties } from 'react';
 import { buildExtensions } from './ext/build';
 import { addSources, loadOverlayPref, loadStored, save, saveOverlayPref, toLoaded } from './ext/store';
-import { groupByApp, readDataTransfer, type RawFile } from './ext/load';
+import { loadFromGitHub, type GitHubLoad, type GitHubOrigin, type RepoTarget } from './ext/github';
+import { groupByApp, readDataTransfer, type ExtensionSource, type RawFile } from './ext/load';
 import { validateProcesses } from './data/validate';
 import { FlowCanvas, type FocusMode } from './components/FlowCanvas';
 import { ProcessList } from './components/ProcessList';
@@ -210,14 +211,16 @@ export default function App() {
     setPlaying(false);
   };
 
-  const loadFiles = async (read: () => Promise<RawFile[]>) => {
+  /** Returns true once something was loaded; problems are shown in the extension panel. */
+  const loadFiles = async (read: () => Promise<RawFile[]>, origin?: (g: ExtensionSource) => GitHubOrigin): Promise<boolean> => {
     setExtError(null);
     try {
-      const groups = groupByApp(await read());
+      let groups = groupByApp(await read());
       if (!groups.length) {
         setExtError('No AL source found. Pick the extension folder (with app.json and .al files) or a zip of it. A compiled .app only works if it was built with source included.');
-        return;
+        return false;
       }
+      if (origin) groups = groups.map((g) => ({ ...g, github: origin(g) }));
       const sources = addSources(store.sources, groups);
       const persisted = save(sources);
       setStore({ sources, persisted });
@@ -226,9 +229,23 @@ export default function App() {
       const map = next.processes.find((p) => p.area === 'Extensions' && p.group === name && p.id.endsWith('-map'));
       if (map) pick(map.id);
       else setExtError(`Loaded ${name}, but found no event subscribers or triggers with code in it, so there is nothing to walk through.`);
+      return true;
     } catch (e) {
       setExtError(e instanceof Error ? e.message : String(e));
+      return false;
     }
+  };
+
+  /** Read an extension from a GitHub repository (public, or private with a token) into this browser. */
+  const loadGitHub = (target: RepoTarget, token: string, onProgress: (done: number, total: number) => void) => {
+    let got: GitHubLoad | null = null;
+    return loadFiles(
+      async () => {
+        got = await loadFromGitHub(target, token, onProgress);
+        return got.files;
+      },
+      (g) => ({ owner: got!.owner, repo: got!.repo, ref: got!.ref, commit: got!.commit, root: g.root ?? '', private: got!.private }),
+    );
   };
 
   const removeExtension = (slug: string) => {
@@ -496,6 +513,7 @@ export default function App() {
               onOverlays={setOverlays}
               error={extError}
               onLoad={loadFiles}
+              onLoadGitHub={loadGitHub}
               onRemove={removeExtension}
             />
           }

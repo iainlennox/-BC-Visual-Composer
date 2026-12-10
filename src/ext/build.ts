@@ -6,11 +6,14 @@ import type { BCObject, Category, Fact, Flow, LayoutNode, ObjectKind, Op, Proces
 import { CATALOG } from '../data/catalog';
 import { parseEventRef } from '../data/learn';
 import type { ALObject, ParsedExtension, Procedure } from './parseAL';
+import type { GitHubOrigin } from './github';
 
 export interface LoadedExtension {
   /** Unique slug, used in object keys and process ids. */
   slug: string;
   parsed: ParsedExtension;
+  /** Set when loaded from GitHub. */
+  github?: GitHubOrigin;
 }
 
 const KIND_OF: Record<string, ObjectKind | undefined> = {
@@ -616,7 +619,7 @@ export interface BuildResult {
   processes: Process[];
   objects: BCObject[];
   /** Per extension: entry points and how many standard steps they hook into. */
-  summaries: { slug: string; name: string; entries: number; hooks: number; objects: number; warnings: string[] }[];
+  summaries: { slug: string; name: string; entries: number; hooks: number; objects: number; warnings: string[]; github?: GitHubOrigin }[];
 }
 
 export function buildExtensions(base: Process[], exts: LoadedExtension[], showOverlays: boolean): BuildResult {
@@ -661,6 +664,7 @@ export function buildExtensions(base: Process[], exts: LoadedExtension[], showOv
       hooks: hookCount,
       objects: ext.parsed.objects.length,
       warnings: ext.parsed.warnings,
+      github: ext.github,
     });
   }
   objects.push(...shared.values());

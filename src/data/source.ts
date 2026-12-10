@@ -1,5 +1,6 @@
 import generated from './source.generated.json';
 import type { BCObject, ExtObjectInfo } from '../model';
+import type { GitHubOrigin } from '../ext/github';
 
 // Where each object and event lives in Microsoft's published source (github.com/microsoft/BCApps),
 // found by scripts/source_sync.py. Links are pinned to one commit, so line numbers stay right.
@@ -94,23 +95,28 @@ export function lineSourceReq(key: string, line: number, title: string): SourceR
 const LOCAL = 'ext:';
 const localFiles = new Map<string, string>();
 const localNames = new Map<string, string>();
+const localOrigins = new Map<string, GitHubOrigin>();
 
 /** Called whenever the loaded extensions change. */
-export function setLocalSources(exts: { slug: string; parsed: { manifest: { name: string } }; files: { path: string; text: string }[] }[]) {
+export function setLocalSources(
+  exts: { slug: string; parsed: { manifest: { name: string } }; files: { path: string; text: string }[]; github?: GitHubOrigin }[],
+) {
   localFiles.clear();
   localNames.clear();
+  localOrigins.clear();
   for (const e of exts) {
     localNames.set(e.slug, e.parsed.manifest.name);
+    if (e.github) localOrigins.set(e.slug, e.github);
     for (const f of e.files) localFiles.set(`${LOCAL}${e.slug}/${f.path}`, f.text);
   }
 }
 
 export const isLocalPath = (path: string) => path.startsWith(LOCAL);
-/** For a local path: the extension's name and the file's own path. */
-export function localInfo(path: string): { extension: string; file: string } {
+/** For a local path: the extension's name, the file's own path, and the GitHub repo it was read from (if any). */
+export function localInfo(path: string): { extension: string; file: string; github?: GitHubOrigin } {
   const rest = path.slice(LOCAL.length);
   const slug = rest.slice(0, rest.indexOf('/'));
-  return { extension: localNames.get(slug) ?? slug, file: rest.slice(slug.length + 1) };
+  return { extension: localNames.get(slug) ?? slug, file: rest.slice(slug.length + 1), github: localOrigins.get(slug) };
 }
 
 /** An extension object's source, at its declaration (or at a line, e.g. a procedure, marked with a label). */

@@ -3,6 +3,7 @@
 import { parseExtension, parseManifest } from './parseAL';
 import { slugify, type LoadedExtension } from './build';
 import type { ExtensionSource } from './load';
+import type { GitHubOrigin } from './github';
 import { setLocalSources } from '../data/source';
 
 const KEY = 'bcvc.extensions';
@@ -12,6 +13,8 @@ interface Stored {
   name: string;
   manifest?: string;
   files: { path: string; text: string }[];
+  /** Set when loaded from GitHub: the repo, branch and commit read (never a token). */
+  github?: GitHubOrigin;
 }
 
 export interface StoreState {
@@ -27,7 +30,7 @@ export function toLoaded(sources: Stored[]): LoadedExtension[] {
     let slug = slugify(manifest.name);
     for (let n = 2; used.has(slug); n++) slug = `${slugify(manifest.name)}-${n}`;
     used.add(slug);
-    return { slug, parsed: parseExtension(manifest, s.files), files: s.files };
+    return { slug, parsed: parseExtension(manifest, s.files), files: s.files, github: s.github };
   });
   // The source viewer reads extension files from here; they never leave the browser.
   setLocalSources(loaded);
@@ -57,7 +60,9 @@ export function save(sources: Stored[]): boolean {
 export function addSources(current: Stored[], incoming: ExtensionSource[]): Stored[] {
   const idOf = (s: Stored) => (s.manifest ? parseManifest(s.manifest, s.name) : { name: s.name, id: undefined });
   const next = [...current];
-  for (const src of incoming) {
+  for (const g of incoming) {
+    // Keep only what is stored (not the grouping's root folder, which github already records).
+    const src: Stored = { name: g.name, manifest: g.manifest, files: g.files, ...(g.github ? { github: g.github } : {}) };
     const m = idOf(src);
     const i = next.findIndex((c) => {
       const cm = idOf(c);
