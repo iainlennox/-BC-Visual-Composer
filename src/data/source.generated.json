@@ -1,6 +1,6 @@
 {
  "repo": "https://github.com/microsoft/BCApps",
- "commit": "c7a8937b3ede8c3838d3244f1ae3d72d21788e17",
+ "commit": "72d72243b28cc5f7a6bab545da4292ad779eb901",
  "generated": "2026-12-10",
  "objects": {
   "BankAccPostingGroup": {

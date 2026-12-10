@@ -1,6 +1,6 @@
 {
  "source": "https://learn.microsoft.com/en-us/dynamics365/business-central/application/",
- "generated": "2026-12-07",
+ "generated": "2026-12-10",
  "objects": {
   "GLSetup": {
    "app": "base-application",

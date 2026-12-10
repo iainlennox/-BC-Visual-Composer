@@ -120,6 +120,19 @@ and `python3 scripts/learn_lookup.py codeunit "Sales Post Invoice" --events` hel
 In the app, every object's detail panel shows the Learn data, and each event has a **Copy subscriber** button that
 generates an `[EventSubscriber]` stub from the real signature.
 
+## Weekly check
+
+`.github/workflows/docs-check.yml` runs every Monday at 06:00 UTC (and on demand from the Actions tab). It runs
+`scripts/weekly_check.py`, which re-reads Microsoft Learn and the BCApps source and runs `npm run check`:
+
+- **Everything still matches:** the refreshed data (the footer's "verified" date, descriptions, event lists, source
+  line numbers) is committed to `main` and deployed.
+- **Something changed at Microsoft** (an object renamed, an event removed): nothing is committed and an issue labelled
+  `docs-drift` lists what to fix, with Learn's "did you mean" suggestions. The next passing run closes it.
+- **The check couldn't run** (network, a crash): nothing is committed and the issue says so.
+
+Run the same check locally with `python3 -I scripts/weekly_check.py` (report in `.cache/weekly-report.md`).
+
 ## Links to Microsoft's source
 
 Microsoft publishes the Base Application, Business Foundation and System Application source in
