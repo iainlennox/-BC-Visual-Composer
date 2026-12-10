@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #0b1220;
   --bg-2: #0f172a;
   --panel: #111a2e;
@@ -515,3 +516,13 @@ body.resizing .step-panel { transition: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .seq-token { display: none; }
 }
+
+.focus-sep { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--border); }
+
+/* Dark, thin scrollbars everywhere (Firefox + Chrome/Edge 121+), with WebKit fallbacks. */
+* { scrollbar-width: thin; scrollbar-color: #2c3a57 transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2c3a57; border-radius: 6px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: #3b4d72; }
+::-webkit-scrollbar-corner { background: transparent; }

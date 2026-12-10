@@ -32,16 +32,22 @@ const LAYOUT_KEY = 'bcvc.layout';
 interface PanelLayout {
   side: number;
   sideOpen: boolean;
-  steps: number;
+  /** null = automatic: about a third of the window height. */
+  steps: number | null;
   stepsOpen: boolean;
   list: number;
   listOpen: boolean;
   detail: number;
 }
-const DEFAULT_LAYOUT: PanelLayout = { side: 250, sideOpen: true, steps: 330, stepsOpen: true, list: 290, listOpen: true, detail: 380 };
+const DEFAULT_LAYOUT: PanelLayout = { side: 250, sideOpen: true, steps: null, stepsOpen: true, list: 290, listOpen: true, detail: 380 };
+/** Step panel height when the user hasn't set one: 35% of the window, 200–330 px, so laptops keep a usable diagram. */
+const autoSteps = (winH: number) => Math.round(Math.min(330, Math.max(200, winH * 0.35)));
 const readLayout = (): PanelLayout => {
   try {
-    return { ...DEFAULT_LAYOUT, ...JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}') };
+    const saved = { ...DEFAULT_LAYOUT, ...JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}') };
+    // 330 was the old fixed default, saved without the user choosing it: treat it as automatic.
+    if (saved.steps === 330) saved.steps = null;
+    return saved;
   } catch {
     return DEFAULT_LAYOUT;
   }
@@ -264,7 +270,7 @@ export default function App() {
       style={
         {
           '--side-w': `${panels.side}px`,
-          '--steps-h': `${panels.steps}px`,
+          '--steps-h': `${panels.steps ?? autoSteps(winH)}px`,
           '--list-w': `${panels.list}px`,
           '--detail-w': `${panels.detail}px`,
         } as CSSProperties
@@ -375,7 +381,7 @@ export default function App() {
           <Splitter
             dir="row"
             label="the step panel"
-            value={panels.steps}
+            value={panels.steps ?? autoSteps(winH)}
             min={140}
             max={Math.max(200, winH - 260)}
             sign={-1}

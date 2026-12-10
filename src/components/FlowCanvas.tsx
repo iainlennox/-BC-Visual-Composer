@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Background, Controls, MarkerType, ReactFlow } from '@xyflow/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Background, Controls, MarkerType, ReactFlow, useReactFlow, useStore } from '@xyflow/react';
 import { FlowEdge, type FlowEdgeType } from './FlowEdge';
 import type { Process } from '../model';
 import { obj } from '../data/catalog';
@@ -24,6 +24,33 @@ const FOCUS_OPTIONS: { mode: FocusMode; label: string; title: string }[] = [
   { mode: 'off', label: 'All', title: 'Show every object at full strength' },
 ];
 
+const FOLLOW_KEY = 'bcvc.follow';
+
+/**
+ * Keeps the boxes of the current step in view: pans and zooms to them on each step, and back out to
+ * the whole process on the overview. Refits (without animating) when the canvas is resized.
+ */
+function FollowStep({ ids, enabled, stepKey }: { ids: string[]; enabled: boolean; stepKey: string }) {
+  const rf = useReactFlow();
+  const width = useStore((s) => s.width);
+  const height = useStore((s) => s.height);
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    if (!enabled || !width || !height) return;
+    const first = last.current === null;
+    const changed = !first && last.current !== stepKey;
+    last.current = stepKey;
+    const duration = changed && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 550 : 0;
+    // On first show, give React Flow a moment to measure the boxes before fitting to them.
+    const t = setTimeout(() => {
+      if (ids.length) rf.fitView({ nodes: ids.map((id) => ({ id })), duration, padding: 0.35, maxZoom: 1.15 });
+      else rf.fitView({ duration, padding: 0.08, maxZoom: 1.1 });
+    }, first ? 80 : 0);
+    return () => clearTimeout(t);
+  }, [stepKey, enabled, width, height]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 interface Props {
   process: Process;
   step: number;
@@ -35,6 +62,8 @@ interface Props {
 
 export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusChange }: Props) {
   const view = useMemo(() => deriveView(process, step), [process, step]);
+  const [follow, setFollow] = useState(() => localStorage.getItem(FOLLOW_KEY) !== 'off');
+  useEffect(() => localStorage.setItem(FOLLOW_KEY, follow ? 'on' : 'off'), [follow]);
   const overview = step < 0;
   const irrelevant: Emphasis = focus === 'hide' ? 'hidden' : 'dim';
 
@@ -53,6 +82,14 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
     for (const e of view.edges) s.add(e.from).add(e.to);
     return s;
   }, [view]);
+
+  // What to zoom to: the boxes this step touches plus both ends of the flows happening now.
+  const followIds = useMemo(() => {
+    if (step < 0) return [];
+    const s = new Set(onPath);
+    for (const [k, v] of view.nodes) if (v.state === 'active') s.add(k);
+    return [...s];
+  }, [view, onPath, step]);
 
   const nodeEmphasis = (key: string): Emphasis => {
     if (focus === 'off') return 'normal';
@@ -129,6 +166,15 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
           {o.label}
         </button>
       ))}
+      <span className="focus-sep" />
+      <button
+        className={follow ? 'on' : ''}
+        aria-pressed={follow}
+        title={follow ? 'Zooming to each step. Click to keep the view where you put it.' : 'Click to zoom to each step as you go'}
+        onClick={() => setFollow(!follow)}
+      >
+        Follow step
+      </button>
     </div>
     <ReactFlow
       key={process.id}
@@ -145,6 +191,7 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
       proOptions={{ hideAttribution: true }}
       colorMode="dark"
     >
+      <FollowStep ids={followIds} enabled={follow} stepKey={`${process.id}/${step}`} />
       <Background color="#1e293b" gap={24} />
       <Controls showInteractive={false} />
     </ReactFlow>
