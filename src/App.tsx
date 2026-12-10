@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PLANNED, PROCESSES } from './data/processes';
 import type { Process } from './model';
 import { ExtensionPanel } from './components/ExtensionPanel';
@@ -27,6 +27,9 @@ import { StepPanel } from './components/StepPanel';
 import { NodeDetail } from './components/NodeDetail';
 import { LEARN_GENERATED } from './data/learn';
 import { CATALOG, objectTitle } from './data/catalog';
+
+// three.js is large: load the 3D view only when someone opens it.
+const Graph3D = lazy(() => import('./components/Graph3D'));
 
 const PLAY_MS = 3000;
 const FOCUS_KEY = 'bcvc.focus';
@@ -70,8 +73,11 @@ const readLayout = (): PanelLayout => {
   }
 };
 const VIEW_KEY = 'bcvc.view';
-type View = 'diagram' | 'sequence';
-const readView = (): View => (localStorage.getItem(VIEW_KEY) === 'diagram' ? 'diagram' : 'sequence');
+type View = 'diagram' | 'sequence' | '3d';
+const readView = (): View => {
+  const v = localStorage.getItem(VIEW_KEY);
+  return v === 'diagram' || v === '3d' ? v : 'sequence';
+};
 const readFocus = (): FocusMode => {
   const v = localStorage.getItem(FOCUS_KEY) as FocusMode | null;
   return v && FOCUS_CYCLE.includes(v) ? v : 'hide';
@@ -506,17 +512,28 @@ export default function App() {
 
         <main className="main">
           <div className="canvas">
-            {hasSequence(process) && (
-              <div className="view-toggle" role="group" aria-label="View">
+            <div className="view-toggle" role="group" aria-label="View">
+              {hasSequence(process) && (
                 <button className={view === 'sequence' ? 'on' : ''} onClick={() => setView('sequence')} title="Calls in the order they happen, top to bottom">
                   Sequence
                 </button>
-                <button className={view === 'diagram' ? 'on' : ''} onClick={() => setView('diagram')} title="Which objects are involved and how they connect">
-                  Diagram
-                </button>
-              </div>
-            )}
-            {hasSequence(process) && view === 'sequence' ? (
+              )}
+              <button
+                className={view === 'diagram' || (view === 'sequence' && !hasSequence(process)) ? 'on' : ''}
+                onClick={() => setView('diagram')}
+                title="Which objects are involved and how they connect"
+              >
+                Diagram
+              </button>
+              <button className={view === '3d' ? 'on' : ''} onClick={() => setView('3d')} title="The same objects and connections in 3D: turn, zoom and fly around them">
+                3D
+              </button>
+            </div>
+            {view === '3d' ? (
+              <Suspense fallback={<div className="graph3d-loading">Loading the 3D view…</div>}>
+                <Graph3D process={process} step={step} selected={selected} onSelect={select} focus={focus} onFocusChange={setFocus} />
+              </Suspense>
+            ) : hasSequence(process) && view === 'sequence' ? (
               <SequenceView
                 process={process}
                 step={step}
