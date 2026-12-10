@@ -2,7 +2,7 @@
 // generated processes (one walkthrough per entry point, plus an extension map) and overlays that
 // mark where the extension hooks into the built-in standard processes.
 
-import type { BCObject, Category, Flow, LayoutNode, ObjectKind, Op, Process, Step, StepNote, Touch } from '../model';
+import type { BCObject, Category, Flow, LayoutNode, ObjectKind, Op, Process, SeqMessage, Sequence, Step, StepNote, Touch } from '../model';
 import { CATALOG } from '../data/catalog';
 import { parseEventRef } from '../data/learn';
 import type { ALObject, ParsedExtension, Procedure } from './parseAL';
@@ -333,6 +333,63 @@ function stepFor(ctx: ExtContext, t: TraceStep, layout: Layout, isEntry: boolean
   };
 }
 
+const procId = (o: ALObject, p: Procedure) => `${o.kind}:${o.name}:${p.name}`.toLowerCase();
+const MAX_SEQ = 400;
+
+/**
+ * The calls in the order they happen: walks each procedure's actions in source order and expands each
+ * extension procedure in place the first time it is called (later calls are marked as repeats).
+ */
+function buildSequence(ctx: ExtContext, e: Entry, stepOf: Map<string, number>): Sequence {
+  const msgs: SeqMessage[] = [];
+  const expanded = new Set<string>();
+  const entryKey = ctx.key(e.o)!;
+  if (e.sourceKey) msgs.push({ kind: 'event', from: e.sourceKey, to: entryKey, label: e.event, step: 0 });
+
+  const run = (o: ALObject, p: Procedure, depth: number, inherited: number) => {
+    const id = procId(o, p);
+    expanded.add(id);
+    const self = ctx.key(o);
+    if (!self) return;
+    const step = stepOf.get(id) ?? inherited;
+    for (const a of p.actions) {
+      if (msgs.length >= MAX_SEQ) return;
+      if (a.kind === 'record') {
+        if (!a.temporary) msgs.push({ kind: 'record', from: self, to: ctx.resolve('table', a.table), label: a.method, op: a.op, step });
+      } else if (a.kind === 'guard') msgs.push({ kind: 'guard', from: self, label: `exits if ${a.text}`, step });
+      else if (a.kind === 'error') msgs.push({ kind: 'error', from: self, label: a.text, step });
+      else if (a.kind === 'message') msgs.push({ kind: 'message', from: self, label: a.text, step });
+      else if (a.kind === 'local' || a.kind === 'call') {
+        const target = a.kind === 'local' ? o : ctx.find(a.objKind, a.target);
+        const q = target && (a.kind === 'call' && a.method === 'OnRun' ? target.procedures.find((x) => x.type === 'trigger' && /^onrun$/i.test(x.name)) : ctx.proc(target, a.method));
+        if (!target || !q) {
+          if (a.kind === 'call') msgs.push({ kind: 'std', from: self, to: ctx.resolve(a.objKind as ObjectKind, a.target), label: a.method, step });
+          continue;
+        }
+        const qid = procId(target, q);
+        const repeat = expanded.has(qid);
+        // Calls to procedures that do nothing visible would only add noise.
+        if (!q.actions.length) continue;
+        msgs.push({ kind: 'call', from: self, to: ctx.key(target) ?? self, label: a.method, repeat, step });
+        if (!repeat && depth < 15) run(target, q, depth + 1, step);
+      }
+    }
+  };
+  run(e.o, e.p, 0, stepOf.get(procId(e.o, e.p)) ?? 0);
+
+  // Columns: where the event comes from, then the extension's objects, then standard code, then tables.
+  const seen: string[] = [];
+  for (const m of msgs) for (const k of [m.from, m.to]) if (k && !seen.includes(k)) seen.push(k);
+  const rank = (k: string) => {
+    if (k === e.sourceKey) return 0;
+    const o = ctx.obj(k);
+    if (o.kind === 'table') return 3;
+    return o.ext ? 1 : 2;
+  };
+  const participants = [...seen].sort((a, b) => rank(a) - rank(b) || seen.indexOf(a) - seen.indexOf(b));
+  return { participants, messages: msgs };
+}
+
 function findEntries(ctx: ExtContext): Entry[] {
   const out: Entry[] = [];
   const { slug } = ctx.ext;
@@ -442,11 +499,13 @@ function entryProcess(ctx: ExtContext, e: Entry, hooks: ReturnType<typeof placeH
     });
   }
 
+  const stepOf = new Map<string, number>();
   e.trace.forEach((t, i) => {
     const s = stepFor(ctx, t, layout, i === 0);
     if (!s) return;
     if (!e.sourceKey && i === 0) s.notes = notes;
     steps.push(s);
+    stepOf.set(procId(t.o, t.p), steps.length - 1);
   });
 
   const { lanes, layout: nodes } = layout.build(LANES, steps.flatMap((s) => s.flows ?? []));
@@ -460,6 +519,7 @@ function entryProcess(ctx: ExtContext, e: Entry, hooks: ReturnType<typeof placeH
     lanes,
     layout: nodes,
     steps,
+    sequence: buildSequence(ctx, e, stepOf),
   };
 }
 
@@ -481,7 +541,8 @@ function mapProcess(ctx: ExtContext, entries: Entry[], built: Process[]): Proces
       narrative: d.text,
       touches: sb.touches,
       flows: sb.flows,
-      condition: d.blocks ? 'Can stop the transaction with an error' : undefined,
+      // No `condition` here: it would colour the whole call chain amber. The text says it can error.
+      sequence: p.sequence,
       notes: [{ title: 'Walk through it', text: `Step through ${procIn(e.p.name, e.o.name)} one procedure at a time.`, links: [{ label: e.processName, processId: e.processId }] }],
     };
   });

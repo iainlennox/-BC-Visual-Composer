@@ -21,7 +21,9 @@ export type Action =
   | { kind: 'call'; pos: number; var: string; objKind: string; target: string; method: string }
   | { kind: 'local'; pos: number; method: string }
   | { kind: 'error'; pos: number; text: string }
-  | { kind: 'message'; pos: number; text: string };
+  | { kind: 'message'; pos: number; text: string }
+  /** "if <text> then exit;" — positioned after the condition, so calls inside it come first. */
+  | { kind: 'guard'; pos: number; text: string };
 
 export interface Subscription {
   objectType: string; // Codeunit, Table, Page, Report...
@@ -392,12 +394,13 @@ export function parseFile(file: SourceFile): { objects: ALObject[]; warnings: st
           p.actions.push({ kind: 'local', pos, method: o.procedures.find((q) => q.name.toLowerCase() === lower)!.name });
       }
 
-      p.actions.sort((a, b) => a.pos - b.pos);
-
       for (const m of bc.matchAll(/\bif\s+([^;]{1,200}?)\s+then\s+exit(?=\s*(?:\(\s*\))?\s*;)/gi)) {
         if (/\b(begin|then|else)\b/i.test(m[1])) continue;
-        p.guards.push(squash(bn.slice(m.index!, m.index! + m[0].length).replace(/^if\s+/i, '').replace(/\s+then\s+exit$/i, ''), 90));
+        const text = squash(bn.slice(m.index!, m.index! + m[0].length).replace(/^if\s+/i, '').replace(/\s+then\s+exit$/i, ''), 90);
+        p.guards.push(text);
+        p.actions.push({ kind: 'guard', pos: m.index! + m[0].length, text });
       }
+      p.actions.sort((a, b) => a.pos - b.pos);
     }
 
     objects.push(o);

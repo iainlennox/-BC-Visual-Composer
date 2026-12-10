@@ -81,6 +81,27 @@ export interface Step {
   condition?: string;
   /** Notes added by loaded extensions (where they hook in, links to their own walkthrough). */
   notes?: StepNote[];
+  /** Call sequence for this step alone (extension map steps). */
+  sequence?: Sequence;
+}
+
+/** One row of a sequence diagram: a call, a record operation, or a marker on one object's lifeline. */
+export interface SeqMessage {
+  kind: 'event' | 'call' | 'std' | 'record' | 'guard' | 'error' | 'message';
+  from: string;
+  /** Target lifeline (calls and record operations). Same as from for calls within one object. */
+  to?: string;
+  label: string;
+  op?: Op;
+  /** The procedure was already shown earlier in the sequence, so it is not expanded again. */
+  repeat?: boolean;
+  /** Index of the process step this row belongs to (for highlighting while stepping). */
+  step: number;
+}
+
+export interface Sequence {
+  participants: string[];
+  messages: SeqMessage[];
 }
 
 export interface StepNote {
@@ -106,6 +127,8 @@ export interface Process {
   lanes: string[];
   layout: LayoutNode[];
   steps: Step[];
+  /** Call sequence across the whole process (extension walkthroughs). */
+  sequence?: Sequence;
 }
 
 export interface PlannedProcess {

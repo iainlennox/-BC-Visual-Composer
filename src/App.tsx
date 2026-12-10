@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PLANNED, PROCESSES } from './data/processes';
 import type { Process } from './model';
 import { ExtensionPanel } from './components/ExtensionPanel';
+import { SequenceView, hasSequence } from './components/SequenceView';
 import { buildExtensions } from './ext/build';
 import { addSources, loadOverlayPref, loadStored, save, saveOverlayPref, toLoaded } from './ext/store';
 import { groupByApp, readDataTransfer, type RawFile } from './ext/load';
@@ -16,6 +17,9 @@ import { CATALOG } from './data/catalog';
 const PLAY_MS = 3000;
 const FOCUS_KEY = 'bcvc.focus';
 const FOCUS_CYCLE: FocusMode[] = ['hide', 'fade', 'off'];
+const VIEW_KEY = 'bcvc.view';
+type View = 'diagram' | 'sequence';
+const readView = (): View => (localStorage.getItem(VIEW_KEY) === 'diagram' ? 'diagram' : 'sequence');
 const readFocus = (): FocusMode => {
   const v = localStorage.getItem(FOCUS_KEY) as FocusMode | null;
   return v && FOCUS_CYCLE.includes(v) ? v : 'hide';
@@ -57,6 +61,9 @@ export default function App() {
   const [playing, setPlaying] = useState(false);
   const [focus, setFocus] = useState<FocusMode>(readFocus);
   useEffect(() => localStorage.setItem(FOCUS_KEY, focus), [focus]);
+  // Extension walkthroughs can also be shown as a sequence diagram (calls in order, top to bottom).
+  const [view, setView] = useState<View>(readView);
+  useEffect(() => localStorage.setItem(VIEW_KEY, view), [view]);
 
   const process = processes.find((p) => p.id === procId) ?? processes[0];
   const last = process.steps.length - 1;
@@ -201,7 +208,30 @@ export default function App() {
 
         <main className="main">
           <div className="canvas">
-            <FlowCanvas process={process} step={step} selected={selected} onSelect={select} focus={focus} onFocusChange={setFocus} />
+            {hasSequence(process) && (
+              <div className="view-toggle" role="group" aria-label="View">
+                <button className={view === 'sequence' ? 'on' : ''} onClick={() => setView('sequence')} title="Calls in the order they happen, top to bottom">
+                  Sequence
+                </button>
+                <button className={view === 'diagram' ? 'on' : ''} onClick={() => setView('diagram')} title="Which objects are involved and how they connect">
+                  Diagram
+                </button>
+              </div>
+            )}
+            {hasSequence(process) && view === 'sequence' ? (
+              <SequenceView
+                process={process}
+                step={step}
+                selected={selected}
+                onSelect={select}
+                onStep={(i) => {
+                  setPlaying(false);
+                  setStep(i);
+                }}
+              />
+            ) : (
+              <FlowCanvas process={process} step={step} selected={selected} onSelect={select} focus={focus} onFocusChange={setFocus} />
+            )}
           </div>
           <StepPanel
             process={process}
