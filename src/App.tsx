@@ -49,8 +49,12 @@ interface PanelLayout {
   list: number;
   listOpen: boolean;
   detail: number;
+  /** Source viewer docked beside the diagram instead of a pop-up. */
+  sourceDocked: boolean;
+  /** Docked source width; null = automatic: half the window. */
+  source: number | null;
 }
-const DEFAULT_LAYOUT: PanelLayout = { side: 250, sideOpen: true, steps: null, stepsOpen: true, list: 290, listOpen: true, detail: 380 };
+const DEFAULT_LAYOUT: PanelLayout = { side: 250, sideOpen: true, steps: null, stepsOpen: true, list: 290, listOpen: true, detail: 380, sourceDocked: false, source: null };
 /** Step panel height when the user hasn't set one: 35% of the window, 200–330 px, so laptops keep a usable diagram. */
 const autoSteps = (winH: number) => Math.round(Math.min(330, Math.max(200, winH * 0.35)));
 const readLayout = (): PanelLayout => {
@@ -158,7 +162,8 @@ export default function App() {
   const [touring, setTouring] = useState(false);
   const [sourceReq, setSourceReq] = useState<SourceRequest | null>(null);
   const sourceOpenRef = useRef(false);
-  sourceOpenRef.current = sourceReq !== null;
+  // Docked, the viewer sits beside the diagram, so the app's shortcuts keep working.
+  sourceOpenRef.current = sourceReq !== null && !panels.sourceDocked;
   // The tour's demo run: its caption sits at the bottom of the diagram.
   const [tourRunning, setTourRunning] = useState(false);
   const startTour = () => {
@@ -288,7 +293,7 @@ export default function App() {
   // Keyboard navigation.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (welcomeRef.current || sourceOpenRef.current || (e.target as HTMLElement).closest('input, textarea, .splitter')) return;
+      if (welcomeRef.current || sourceOpenRef.current || (e.target as HTMLElement).closest('input, textarea, .splitter, .src-viewer')) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         if (e.key === 'ArrowDown' && navRef.current.unit !== 'call') return;
         e.preventDefault();
@@ -319,6 +324,11 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [togglePlay]);
 
+  // The docked source panel: half the window unless resized, always leaving the diagram some room.
+  const docked = sourceReq !== null && panels.sourceDocked;
+  const sourceMax = Math.max(360, winW - (panels.sideOpen ? panels.side : 26) - (selected ? panels.detail : 0) - 340);
+  const sourceW = Math.min(sourceMax, Math.max(360, panels.source ?? Math.round(winW / 2)));
+
   return (
     <SourceContext.Provider value={setSourceReq}>
     <div
@@ -329,6 +339,7 @@ export default function App() {
           '--steps-h': `${panels.steps ?? autoSteps(winH)}px`,
           '--list-w': `${panels.list}px`,
           '--detail-w': `${panels.detail}px`,
+          '--source-w': `${sourceW}px`,
         } as CSSProperties
       }
       onDragOver={(e) => {
@@ -560,6 +571,27 @@ export default function App() {
             }}
           />
         )}
+        {docked && (
+          <Splitter
+            dir="col"
+            label="the source panel"
+            value={sourceW}
+            min={360}
+            max={sourceMax}
+            sign={-1}
+            onChange={(v) => setPanel('source', v)}
+            onToggle={() => setSourceReq(null)}
+            icon="›"
+          />
+        )}
+        {sourceReq && (
+          <SourceViewer
+            req={sourceReq}
+            docked={panels.sourceDocked}
+            onDock={(d) => setPanel('sourceDocked', d)}
+            onClose={() => setSourceReq(null)}
+          />
+        )}
       </div>
 
       <footer className="statusbar">
@@ -577,7 +609,6 @@ export default function App() {
           <a href="https://notes.lennoxfamily.net" target="_blank" rel="noopener noreferrer">notes.lennoxfamily.net</a>
         </span>
       </footer>
-      {sourceReq && <SourceViewer req={sourceReq} onClose={() => setSourceReq(null)} />}
     </div>
     </SourceContext.Provider>
   );
