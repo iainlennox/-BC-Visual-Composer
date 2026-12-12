@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { VERSION } from '../version';
+import { VERSION, VSIX_URL } from '../version';
+import { inVSCode } from '../host';
 
 export const WELCOME_KEY = 'bcvc.welcomed';
 const FEEDBACK = 'iain@lennoxfamily.net';
@@ -56,6 +57,14 @@ export function Welcome({ onClose, onTour }: { onClose: () => void; onTour: () =
             <b>Load your own extension</b>&apos;s AL source to see where it hooks into standard BC. It is read in your browser and nothing is uploaded.
           </li>
         </ul>
+
+        {!inVSCode && (
+          <div className="welcome-feedback">
+            <b>Use it in VS Code.</b> <a href={VSIX_URL} download>Download the extension</a>, then in VS Code open Extensions, choose{' '}
+            <b>…</b> &gt; <b>Install from VSIX…</b> and pick the file. Run <b>BC Visual Composer: Open</b> to see the AL in your open workspace beside
+            your code, or right-click a procedure and choose <b>Walk Through from Here</b>.
+          </div>
+        )}
 
         <div className="welcome-about">
           <div className="sub-title">About me</div>

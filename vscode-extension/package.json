@@ -5,7 +5,12 @@
   "description": "See where your Business Central extension hooks into standard posting, step by step, beside your AL.",
   "version": "0.1.0",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iainlennox/-BC-Visual-Composer.git"
+  },
+  "homepage": "https://bcvisualcomposer.lennoxfamily.net",
   "engines": {
     "vscode": "^1.90.0"
   },

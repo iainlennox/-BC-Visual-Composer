@@ -9,7 +9,7 @@ import { Legend } from './components/Legend';
 import { GlobalSearch } from './components/GlobalSearch';
 import { ShortcutHelp } from './components/ShortcutHelp';
 import { Logo, WELCOME_KEY, Welcome } from './components/Welcome';
-import { VERSION, resetApp } from './version';
+import { VERSION, VSIX_URL, resetApp } from './version';
 import { Tour, type TourApi } from './components/Tour';
 import { SourceContext, SourceViewer } from './components/SourceViewer';
 import { isLocalPath, localInfo, sourceReqFor, type SourceRequest } from './data/source';
@@ -822,6 +822,9 @@ export default function App() {
         )}
         <span>Objects &amp; events verified against Microsoft Learn ({LEARN_GENERATED})</span>
         <span className="right">{process.steps.length} steps · {process.layout.length} objects</span>
+        <span>
+          <a href={VSIX_URL} download title="The BC Visual Composer extension for VS Code (.vsix). Install it from the Extensions view: … > Install from VSIX…">Get it for VS Code</a>
+        </span>
         <span className="credit">
           Created by Iain Lennox ·{' '}
           <a href="https://notes.lennoxfamily.net" target="_blank" rel="noopener noreferrer">notes.lennoxfamily.net</a>
