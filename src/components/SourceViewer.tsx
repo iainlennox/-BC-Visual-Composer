@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SOURCE_COMMIT, fetchSource, githubUrl, isLocalPath, localInfo, type SourceRequest } from '../data/source';
+import { inVSCode, openInEditor } from '../host';
 import { fileUrl, repoUrl } from '../ext/github';
 
 /** Opens the in-app source viewer. Provided by App. */
@@ -195,6 +196,11 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
               />
               {query.trim().length >= 2 && <span className="muted">{matches.length ? `${hit + 1} / ${matches.length}` : 'none'}</span>}
             </div>
+            {inVSCode && local?.workspacePath !== undefined && (
+              <button className="src-gh" onClick={() => openInEditor(local.workspacePath!, focus)} title="Open this file at this line in the editor">
+                Open in editor
+              </button>
+            )}
             {linkTo(focus) && (
               <a
                 className="src-gh"

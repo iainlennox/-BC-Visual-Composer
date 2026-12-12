@@ -123,10 +123,17 @@ export function ExtensionPanel({ summaries, persisted, overlays, onOverlays, err
                 {refreshing === s.slug ? '…' : '↻'}
               </button>
             )}
-            <button className="ext-remove" title={`Remove ${s.name} from this browser`} onClick={() => onRemove(s.slug)}>
-              ×
-            </button>
+            {s.workspace === undefined && (
+              <button className="ext-remove" title={`Remove ${s.name} from this browser`} onClick={() => onRemove(s.slug)}>
+                ×
+              </button>
+            )}
           </div>
+          {s.workspace !== undefined && (
+            <div className="ext-origin" title="Read from the open workspace. It updates when you save.">
+              In this workspace{s.workspace ? ` · ${s.workspace}` : ''}
+            </div>
+          )}
           {s.github && (
             <a className="ext-origin" href={repoUrl(s.github)} target="_blank" rel="noreferrer" title={`Read from GitHub at commit ${s.github.commit}`}>
               {s.github.private ? '🔒 ' : ''}

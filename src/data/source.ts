@@ -96,27 +96,36 @@ const LOCAL = 'ext:';
 const localFiles = new Map<string, string>();
 const localNames = new Map<string, string>();
 const localOrigins = new Map<string, GitHubOrigin>();
+const localWorkspace = new Map<string, string>();
 
 /** Called whenever the loaded extensions change. */
 export function setLocalSources(
-  exts: { slug: string; parsed: { manifest: { name: string } }; files: { path: string; text: string }[]; github?: GitHubOrigin }[],
+  exts: { slug: string; parsed: { manifest: { name: string } }; files: { path: string; text: string }[]; github?: GitHubOrigin; workspace?: string }[],
 ) {
   localFiles.clear();
   localNames.clear();
   localOrigins.clear();
+  localWorkspace.clear();
   for (const e of exts) {
     localNames.set(e.slug, e.parsed.manifest.name);
     if (e.github) localOrigins.set(e.slug, e.github);
+    if (e.workspace !== undefined) localWorkspace.set(e.slug, e.workspace);
     for (const f of e.files) localFiles.set(`${LOCAL}${e.slug}/${f.path}`, f.text);
   }
 }
 
 export const isLocalPath = (path: string) => path.startsWith(LOCAL);
-/** For a local path: the extension's name, the file's own path, and the GitHub repo it was read from (if any). */
-export function localInfo(path: string): { extension: string; file: string; github?: GitHubOrigin } {
+/**
+ * For a local path: the extension's name, the file's own path, the GitHub repo it was read from (if any),
+ * and, for one read from the VS Code workspace, the path the extension host knows the file by.
+ */
+export function localInfo(path: string): { extension: string; file: string; github?: GitHubOrigin; workspacePath?: string } {
   const rest = path.slice(LOCAL.length);
   const slug = rest.slice(0, rest.indexOf('/'));
-  return { extension: localNames.get(slug) ?? slug, file: rest.slice(slug.length + 1), github: localOrigins.get(slug) };
+  const file = rest.slice(slug.length + 1);
+  const root = localWorkspace.get(slug);
+  const workspacePath = root === undefined ? undefined : root ? `${root}/${file}` : file;
+  return { extension: localNames.get(slug) ?? slug, file, github: localOrigins.get(slug), workspacePath };
 }
 
 /** An extension object's source, at its declaration (or at a line, e.g. a procedure, marked with a label). */

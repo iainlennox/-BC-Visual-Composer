@@ -1,0 +1,38 @@
+{
+  "name": "bc-visual-composer",
+  "displayName": "BC Visual Composer",
+  "publisher": "iainlennox",
+  "description": "See where your Business Central extension hooks into standard posting, step by step, beside your AL.",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "bcVisualComposer.open",
+        "title": "Open",
+        "category": "BC Visual Composer"
+      }
+    ]
+  },
+  "scripts": {
+    "build:webview": "npm --prefix .. run build:vscode",
+    "compile": "tsc -p .",
+    "build": "npm run build:webview && npm run compile",
+    "package": "npm run build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.5.4"
+  }
+}

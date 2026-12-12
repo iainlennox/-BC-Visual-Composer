@@ -14,6 +14,8 @@ export interface LoadedExtension {
   parsed: ParsedExtension;
   /** Set when loaded from GitHub. */
   github?: GitHubOrigin;
+  /** Set when read from the open VS Code workspace: the app's folder there (see ext/load). */
+  workspace?: string;
 }
 
 const KIND_OF: Record<string, ObjectKind | undefined> = {
@@ -619,7 +621,7 @@ export interface BuildResult {
   processes: Process[];
   objects: BCObject[];
   /** Per extension: entry points and how many standard steps they hook into. */
-  summaries: { slug: string; name: string; entries: number; hooks: number; objects: number; warnings: string[]; github?: GitHubOrigin }[];
+  summaries: { slug: string; name: string; entries: number; hooks: number; objects: number; warnings: string[]; github?: GitHubOrigin; workspace?: string }[];
 }
 
 export function buildExtensions(base: Process[], exts: LoadedExtension[], showOverlays: boolean): BuildResult {
@@ -665,6 +667,7 @@ export function buildExtensions(base: Process[], exts: LoadedExtension[], showOv
       objects: ext.parsed.objects.length,
       warnings: ext.parsed.warnings,
       github: ext.github,
+      workspace: ext.workspace,
     });
   }
   objects.push(...shared.values());

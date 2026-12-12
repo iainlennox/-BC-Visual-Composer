@@ -12,7 +12,8 @@ import { Logo, WELCOME_KEY, Welcome } from './components/Welcome';
 import { VERSION, resetApp } from './version';
 import { Tour, type TourApi } from './components/Tour';
 import { SourceContext, SourceViewer } from './components/SourceViewer';
-import { sourceReqFor, type SourceRequest } from './data/source';
+import { isLocalPath, localInfo, sourceReqFor, type SourceRequest } from './data/source';
+import { inVSCode, onHostMessage, openInEditor, postToHost } from './host';
 
 /** The process the welcome tour plays. */
 const TOUR_PROCESS = 'sales-order-post';
@@ -96,20 +97,33 @@ function readHash(processes: Process[]) {
   return { procId: p.id, step, objKey: objKey && CATALOG[objKey] ? objKey : null, event: event || null };
 }
 
+/** The app's name from its app.json, or the folder's when that can't be read (e.g. half-typed in the editor). */
+function manifestName(g: ExtensionSource): string {
+  try {
+    return (g.manifest && JSON.parse(g.manifest).name) || g.name;
+  } catch {
+    return g.name;
+  }
+}
+
 export default function App() {
   // Extensions the user loaded into this browser. Built into extra processes + overlays on the standard ones.
   const [store, setStore] = useState(loadStored);
   const [overlays, setOverlays] = useState(loadOverlayPref);
   const [extError, setExtError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  // In VS Code: the extensions in the open workspace, read by the extension host (never saved here).
+  const [workspace, setWorkspace] = useState<ExtensionSource[]>([]);
+  // A workspace extension replaces a saved copy of the same app.
+  const sources = useMemo(() => (workspace.length ? addSources(store.sources, workspace) : store.sources), [store, workspace]);
   const built = useMemo(() => {
-    const r = buildExtensions(PROCESSES, toLoaded(store.sources), overlays);
-    if (import.meta.env.DEV && store.sources.length) {
+    const r = buildExtensions(PROCESSES, toLoaded(sources), overlays);
+    if (import.meta.env.DEV && sources.length) {
       const problems = validateProcesses(r.processes);
       if (problems.length) console.error('Extension process problems:\n' + problems.join('\n'));
     }
     return r;
-  }, [store, overlays]);
+  }, [sources, overlays]);
   const processes = built.processes;
   useEffect(() => saveOverlayPref(overlays), [overlays]);
 
@@ -180,6 +194,12 @@ export default function App() {
   };
   const [touring, setTouring] = useState(false);
   const [sourceReq, setSourceReq] = useState<SourceRequest | null>(null);
+  /** Show source: in VS Code a workspace file opens in the editor, everything else in the in-app viewer. */
+  const openSource = useCallback((req: SourceRequest) => {
+    const ws = inVSCode && isLocalPath(req.path) ? localInfo(req.path).workspacePath : undefined;
+    if (ws !== undefined) openInEditor(ws, req.line);
+    else setSourceReq(req);
+  }, []);
   const sourceOpenRef = useRef(false);
   // Docked, the viewer sits beside the diagram, so the app's shortcuts keep working.
   sourceOpenRef.current = sourceReq !== null && !panels.sourceDocked;
@@ -221,11 +241,11 @@ export default function App() {
         return false;
       }
       if (origin) groups = groups.map((g) => ({ ...g, github: origin(g) }));
-      const sources = addSources(store.sources, groups);
-      const persisted = save(sources);
-      setStore({ sources, persisted });
-      const next = buildExtensions(PROCESSES, toLoaded(sources), overlays);
-      const name = groups[0].manifest ? JSON.parse(groups[0].manifest).name ?? groups[0].name : groups[0].name;
+      const stored = addSources(store.sources, groups);
+      const persisted = save(stored);
+      setStore({ sources: stored, persisted });
+      const next = buildExtensions(PROCESSES, toLoaded(workspace.length ? addSources(stored, workspace) : stored), overlays);
+      const name = manifestName(groups[0]);
       const map = next.processes.find((p) => p.area === 'Extensions' && p.group === name && p.id.endsWith('-map'));
       if (map) pick(map.id);
       else setExtError(`Loaded ${name}, but found no event subscribers or triggers with code in it, so there is nothing to walk through.`);
@@ -249,12 +269,30 @@ export default function App() {
   };
 
   const removeExtension = (slug: string) => {
-    const loaded = toLoaded(store.sources);
-    const i = loaded.findIndex((l) => l.slug === slug);
-    if (i < 0) return;
-    const sources = store.sources.filter((_, j) => j !== i);
-    setStore({ sources, persisted: save(sources) });
+    const i = toLoaded(sources).findIndex((l) => l.slug === slug);
+    const gone = sources[i];
+    if (!gone || gone.workspace !== undefined) return; // the workspace's own extensions come and go with it
+    const stored = store.sources.filter((s) => s !== gone);
+    setStore({ sources: stored, persisted: save(stored) });
   };
+
+  // In VS Code: take the workspace's AL from the extension host, now and whenever it changes.
+  const shownWorkspace = useRef(false);
+  useEffect(() => {
+    const off = onHostMessage((msg) => {
+      const groups = groupByApp(msg.files).map((g) => ({ ...g, workspace: g.root ?? '' }));
+      setWorkspace(groups);
+      if (shownWorkspace.current || !groups.length) return;
+      // The first time, open the workspace extension's map, as loading one by hand does.
+      shownWorkspace.current = true;
+      const next = buildExtensions(PROCESSES, toLoaded(addSources(store.sources, groups)), overlays);
+      const name = manifestName(groups[0]);
+      const map = next.processes.find((p) => p.area === 'Extensions' && p.group === name && p.id.endsWith('-map'));
+      if (map) pick(map.id);
+    });
+    postToHost({ type: 'ready' });
+    return off;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Navigation. In the sequence view, Prev/Next/Play move one call (row) at a time and the step follows
   // the procedure that row belongs to; otherwise they move one step at a time.
@@ -319,7 +357,8 @@ export default function App() {
   // Keep #process/step in the URL so a step can be linked to directly.
   useEffect(() => {
     const extra = selected ? `/${selected}${focusEvent ? `/${focusEvent}` : ''}` : '';
-    history.replaceState(null, '', `#${procId}/${step + 1}${extra}`);
+    // A full URL, not just '#…': in VS Code a <base> points relative URLs at another origin.
+    history.replaceState(null, '', `${location.href.split('#')[0]}#${procId}/${step + 1}${extra}`);
   }, [procId, step, selected, focusEvent]);
 
   // Auto-advance while playing, at the chosen speed.
@@ -400,7 +439,7 @@ export default function App() {
   );
 
   return (
-    <SourceContext.Provider value={setSourceReq}>
+    <SourceContext.Provider value={openSource}>
     <div
       className="app"
       style={

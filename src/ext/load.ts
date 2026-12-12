@@ -125,6 +125,11 @@ export interface ExtensionSource {
   root?: string;
   /** Set when loaded from a GitHub repository. */
   github?: GitHubOrigin;
+  /**
+   * Set when read from the open VS Code workspace: the app's folder in the paths the extension host
+   * sent ('' at the top), so a file can be opened in the editor again. Never saved to local storage.
+   */
+  workspace?: string;
 }
 
 /** Split loaded files into extensions: one per app.json (files belong to the nearest app.json above them). */
