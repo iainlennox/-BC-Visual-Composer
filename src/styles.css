@@ -823,3 +823,7 @@ button.src-link { background: none; border: none; padding: 0; font-family: inher
 .graph3d-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
 .g3-tip { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; font: 12px system-ui, sans-serif; color: var(--text); display: flex; flex-direction: column; gap: 2px; }
 .g3-tip span { color: var(--muted); font-size: 11px; }
+
+/* "Walk through" next to a procedure in the object panel. */
+.ext-walk { margin-left: 6px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: 11px; cursor: pointer; }
+.ext-walk:hover { color: var(--text); border-color: var(--accent); }

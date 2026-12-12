@@ -21,8 +21,28 @@
         "command": "bcVisualComposer.open",
         "title": "Open",
         "category": "BC Visual Composer"
+      },
+      {
+        "command": "bcVisualComposer.walkFromHere",
+        "title": "Walk Through from Here",
+        "category": "BC Visual Composer"
       }
-    ]
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "bcVisualComposer.walkFromHere",
+          "when": "resourceExtname == .al",
+          "group": "navigation@90"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "bcVisualComposer.walkFromHere",
+          "when": "resourceExtname == .al"
+        }
+      ]
+    }
   },
   "scripts": {
     "build:webview": "npm --prefix .. run build:vscode",

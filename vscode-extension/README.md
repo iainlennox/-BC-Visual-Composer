@@ -7,6 +7,9 @@ The BC Visual Composer web app in a VS Code panel, reading the AL extension in y
   *Your extensions*. It updates when you save.
 - **View source** on one of your objects opens the file in the editor at that line. Microsoft's source still
   opens in the built-in viewer, from GitHub.
+- **Walk Through from Here** (right-click in an `.al` file, or the Command Palette) steps through what the
+  procedure under the cursor does: its calls into your other codeunits (including `Codeunit.Run`) and table
+  procedures, in order, and the tables they touch. It saves the file first.
 - Nothing is sent anywhere: the files go from VS Code to the panel only.
 
 ## Develop

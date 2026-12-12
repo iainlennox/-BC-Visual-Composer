@@ -10,7 +10,7 @@ interface RawFile {
   text: string;
 }
 
-type FromWebview = { type: 'ready' } | { type: 'openFile'; path: string; line: number };
+type FromWebview = { type: 'ready' } | { type: 'openFile'; path: string; line: number } | { type: 'notice'; text: string };
 
 const SOURCE_GLOB = '**/{*.al,app.json}';
 // Compiled dependencies and tool output: not the user's source.
@@ -23,11 +23,38 @@ let current: ComposerPanel | undefined;
 
 export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
-    vscode.commands.registerCommand('bcVisualComposer.open', () => {
-      if (current) current.reveal();
-      else current = new ComposerPanel(context.extensionUri, () => (current = undefined));
+    vscode.commands.registerCommand('bcVisualComposer.open', () => panel(context).reveal()),
+    // From the editor: step through what the procedure under the cursor does.
+    vscode.commands.registerCommand('bcVisualComposer.walkFromHere', async (uri?: vscode.Uri) => {
+      const editor = vscode.window.activeTextEditor;
+      const target = uri ?? editor?.document.uri;
+      if (!target || !/\.al$/i.test(target.path)) {
+        vscode.window.showInformationMessage('Open an AL file and put the cursor in a procedure or trigger first.');
+        return;
+      }
+      const path = workspacePath(target);
+      if (!path) {
+        vscode.window.showInformationMessage('BC Visual Composer reads the open workspace: this file is outside it.');
+        return;
+      }
+      if (editor?.document.isDirty && editor.document.uri.toString() === target.toString()) await editor.document.save();
+      // The cursor's line, if the command came from this file's editor; else the top of the file.
+      const line = editor && editor.document.uri.toString() === target.toString() ? editor.selection.active.line + 1 : 1;
+      await panel(context, true).showProcedure(path, line);
     }),
   );
+}
+
+function panel(context: vscode.ExtensionContext, keepFocus = false): ComposerPanel {
+  current ??= new ComposerPanel(context.extensionUri, () => (current = undefined), keepFocus);
+  return current;
+}
+
+/** A file's path as sent to the webview: its workspace folder's name, then its path in that folder. */
+function workspacePath(uri: vscode.Uri): string | undefined {
+  const folder = vscode.workspace.getWorkspaceFolder(uri);
+  if (!folder) return undefined;
+  return `${folder.name}/${vscode.workspace.asRelativePath(uri, false).replace(/\\/g, '/')}`;
 }
 
 export function deactivate() {
@@ -41,10 +68,13 @@ class ComposerPanel {
   /** Path as sent to the webview → the file, so the webview can ask to open it. */
   private files = new Map<string, vscode.Uri>();
   private pending: NodeJS.Timeout | undefined;
+  /** Set once the page has asked for the files: before then, messages would be lost. */
+  private ready = false;
+  private queued: { path: string; line: number } | null = null;
 
-  constructor(extensionUri: vscode.Uri, private readonly onDispose: () => void) {
+  constructor(extensionUri: vscode.Uri, private readonly onDispose: () => void, keepFocus = false) {
     this.media = vscode.Uri.joinPath(extensionUri, 'media');
-    this.panel = vscode.window.createWebviewPanel('bcVisualComposer', 'BC Visual Composer', vscode.ViewColumn.Beside, {
+    this.panel = vscode.window.createWebviewPanel('bcVisualComposer', 'BC Visual Composer', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: keepFocus }, {
       enableScripts: true,
       // The diagram, step and selection live in the page: keep it when the tab is hidden.
       retainContextWhenHidden: true,
@@ -66,6 +96,18 @@ class ComposerPanel {
 
   reveal() {
     this.panel.reveal();
+  }
+
+  /** Open the walkthrough of the procedure at a line of a workspace file (path as sent to the page). */
+  async showProcedure(path: string, line: number) {
+    this.panel.reveal(undefined, true);
+    if (!this.ready) {
+      this.queued = { path, line };
+      return;
+    }
+    // A file created since the last scan: send the workspace again first.
+    if (!this.files.has(path)) await this.send();
+    await this.panel.webview.postMessage({ type: 'showProcedure', path, line });
   }
 
   dispose() {
@@ -102,8 +144,14 @@ class ComposerPanel {
   }
 
   private async onMessage(m: FromWebview) {
-    if (m.type === 'ready') await this.send();
-    else if (m.type === 'openFile') await this.open(m.path, m.line);
+    if (m.type === 'ready') {
+      this.ready = true;
+      await this.send();
+      const q = this.queued;
+      this.queued = null;
+      if (q) await this.panel.webview.postMessage({ type: 'showProcedure', ...q });
+    } else if (m.type === 'openFile') await this.open(m.path, m.line);
+    else if (m.type === 'notice') vscode.window.showInformationMessage(`BC Visual Composer: ${m.text}`);
   }
 
   private scheduleSend() {
@@ -166,8 +214,7 @@ async function readWorkspace(): Promise<{ files: (RawFile & { uri: vscode.Uri })
         truncated = true;
         break;
       }
-      const rel = vscode.workspace.asRelativePath(uri, false).replace(/\\/g, '/');
-      out.push({ path: `${folder.name}/${rel}`, text: decoder.decode(data).replace(/^﻿/, ''), uri });
+      out.push({ path: workspacePath(uri) ?? uri.path, text: decoder.decode(data).replace(/^﻿/, ''), uri });
     }
   }
   return { files: out, truncated };

@@ -1,3 +1,4 @@
+import { useWalkFrom } from '../walk';
 import type { Process } from '../model';
 import { obj, objectTitle } from '../data/catalog';
 import { stepsTouching } from '../state';
@@ -32,6 +33,7 @@ const CAT_LABEL: Record<string, string> = {
 export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Props) {
   const o = obj(objKey);
   const openSource = useOpenSource();
+  const walkFrom = useWalkFrom();
   const uses = stepsTouching(process, objKey);
   const extTitle = objectTitle(o);
   return (
@@ -109,6 +111,15 @@ export function NodeDetail({ process, objKey, onClose, onJump, focusEvent }: Pro
                       <code>{p.name}</code>
                     </button>{' '}
                     <span className="muted">{p.access}</span>
+                    {walkFrom && (
+                      <button
+                        className="ext-walk"
+                        onClick={() => walkFrom(o.ext!.slug, o.ext!.file, p.line)}
+                        title={`Step through what ${p.name} does: the procedures it calls, in order, and the tables they touch`}
+                      >
+                        ▶ walk through
+                      </button>
+                    )}
                     {p.subscribes && <div className="ext-sub">subscribes to {p.subscribes}</div>}
                     {p.publishes && <div className="ext-sub">publishes an event</div>}
                   </div>

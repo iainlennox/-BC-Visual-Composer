@@ -18,7 +18,8 @@ import { inVSCode, onHostMessage, openInEditor, postToHost } from './host';
 /** The process the welcome tour plays. */
 const TOUR_PROCESS = 'sales-order-post';
 import type { CSSProperties } from 'react';
-import { buildExtensions } from './ext/build';
+import { buildExtensions, procedureAt, walkProcessId, type WalkRequest } from './ext/build';
+import { WalkContext } from './walk';
 import { addSources, loadOverlayPref, loadStored, save, saveOverlayPref, toLoaded } from './ext/store';
 import { loadFromGitHub, type GitHubLoad, type GitHubOrigin, type RepoTarget } from './ext/github';
 import { groupByApp, readDataTransfer, type ExtensionSource, type RawFile } from './ext/load';
@@ -116,14 +117,17 @@ export default function App() {
   const [workspace, setWorkspace] = useState<ExtensionSource[]>([]);
   // A workspace extension replaces a saved copy of the same app.
   const sources = useMemo(() => (workspace.length ? addSources(store.sources, workspace) : store.sources), [store, workspace]);
+  const loaded = useMemo(() => toLoaded(sources), [sources]);
+  // Walkthroughs started from a procedure ("Walk through from here"), kept until the page reloads.
+  const [walks, setWalks] = useState<WalkRequest[]>([]);
   const built = useMemo(() => {
-    const r = buildExtensions(PROCESSES, toLoaded(sources), overlays);
+    const r = buildExtensions(PROCESSES, loaded, overlays, walks);
     if (import.meta.env.DEV && sources.length) {
       const problems = validateProcesses(r.processes);
       if (problems.length) console.error('Extension process problems:\n' + problems.join('\n'));
     }
     return r;
-  }, [sources, overlays]);
+  }, [loaded, overlays, walks]);
   const processes = built.processes;
   useEffect(() => saveOverlayPref(overlays), [overlays]);
 
@@ -268,18 +272,59 @@ export default function App() {
     );
   };
 
+  /** Open a walkthrough from the procedure at a line of an extension's file. Returns why not, if it can't. */
+  const walkFrom = (slug: string, file: string, line: number): string | null => {
+    const ext = loaded.find((l) => l.slug === slug);
+    const at = ext && procedureAt(ext.parsed, file, line);
+    if (!ext || !at) return 'Put the cursor inside a procedure or trigger.';
+    if (!/^(table|tableextension|codeunit|page|pageextension|report|reportextension)$/.test(at.o.kind))
+      return `${at.o.name} is ${/^[aeiou]/i.test(at.o.kind) ? 'an' : 'a'} ${at.o.kind}: only tables, codeunits, pages and reports can be walked through.`;
+    const id = walkProcessId(slug, at.o, at.p);
+    // Keyed by the declaration's line, so asking again from elsewhere in the procedure adds nothing.
+    setWalks((w) => (w.some((x) => x.slug === slug && x.file === file && x.line === at.p.line) ? w : [...w, { slug, file, line: at.p.line }]));
+    pick(id);
+    return null;
+  };
+
   const removeExtension = (slug: string) => {
-    const i = toLoaded(sources).findIndex((l) => l.slug === slug);
+    const i = loaded.findIndex((l) => l.slug === slug);
     const gone = sources[i];
     if (!gone || gone.workspace !== undefined) return; // the workspace's own extensions come and go with it
     const stored = store.sources.filter((s) => s !== gone);
     setStore({ sources: stored, persisted: save(stored) });
   };
 
+  // In VS Code: "Walk through from here" in the editor. The path is as the extension host sent it.
+  const walkRef = useRef((path: string, line: number) => {});
+  const pendingWalk = useRef<{ path: string; line: number } | null>(null);
+  walkRef.current = (path, line) => {
+    // Opening the panel from the command sends the files and this together: wait until they're built.
+    if (!loaded.some((l) => l.workspace !== undefined)) {
+      pendingWalk.current = { path, line };
+      return;
+    }
+    pendingWalk.current = null;
+    // The workspace extension whose folder holds the file (the deepest one, for nested apps).
+    const ext = loaded
+      .filter((l) => l.workspace !== undefined && (l.workspace === '' || path.startsWith(`${l.workspace}/`)))
+      .sort((a, b) => b.workspace!.length - a.workspace!.length)[0];
+    const why = ext ? walkFrom(ext.slug, ext.workspace ? path.slice(ext.workspace.length + 1) : path, line) : 'This file isn’t part of an extension in the workspace (no app.json above it).';
+    if (why) postToHost({ type: 'notice', text: why });
+  };
+
+  useEffect(() => {
+    const w = pendingWalk.current;
+    if (w) walkRef.current(w.path, w.line);
+  }, [loaded]);
+
   // In VS Code: take the workspace's AL from the extension host, now and whenever it changes.
   const shownWorkspace = useRef(false);
   useEffect(() => {
     const off = onHostMessage((msg) => {
+      if (msg.type === 'showProcedure') {
+        walkRef.current(msg.path, msg.line);
+        return;
+      }
       const groups = groupByApp(msg.files).map((g) => ({ ...g, workspace: g.root ?? '' }));
       setWorkspace(groups);
       if (shownWorkspace.current || !groups.length) return;
@@ -440,6 +485,7 @@ export default function App() {
 
   return (
     <SourceContext.Provider value={openSource}>
+    <WalkContext.Provider value={walkFrom}>
     <div
       className="app"
       style={
@@ -739,6 +785,7 @@ export default function App() {
         </span>
       </footer>
     </div>
+    </WalkContext.Provider>
     </SourceContext.Provider>
   );
 }

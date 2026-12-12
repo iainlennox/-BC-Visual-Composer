@@ -4,9 +4,12 @@
 import type { RawFile } from './ext/load';
 
 /** Messages the extension host sends to the webview. */
-export type FromHost = { type: 'workspaceFiles'; files: RawFile[] };
+export type FromHost =
+  | { type: 'workspaceFiles'; files: RawFile[] }
+  /** Walk through the procedure at this line of a workspace file (the path as sent in workspaceFiles). */
+  | { type: 'showProcedure'; path: string; line: number };
 /** Messages the webview sends to the extension host. */
-export type ToHost = { type: 'ready' } | { type: 'openFile'; path: string; line: number };
+export type ToHost = { type: 'ready' } | { type: 'openFile'; path: string; line: number } | { type: 'notice'; text: string };
 
 interface VsCodeApi {
   postMessage(msg: ToHost): void;
@@ -25,7 +28,7 @@ export function onHostMessage(fn: (msg: FromHost) => void): () => void {
   if (!api) return () => {};
   const handler = (e: MessageEvent) => {
     const d = e.data as FromHost | undefined;
-    if (d && typeof d === 'object' && d.type === 'workspaceFiles') fn(d);
+    if (d && typeof d === 'object' && (d.type === 'workspaceFiles' || d.type === 'showProcedure')) fn(d);
   };
   window.addEventListener('message', handler);
   return () => window.removeEventListener('message', handler);

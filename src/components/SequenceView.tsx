@@ -110,9 +110,14 @@ export function SequenceView({ process, step, row, selected, onSelect, onRow }: 
     if (row >= 0) return i === row ? 'current' : i < row ? 'past' : 'future';
     return scoped || step < 0 ? 'normal' : m.step === step ? 'current' : m.step < step ? 'past' : 'future';
   };
+  // Without the prefix the extension's objects share, unless that would read like another column
+  // (e.g. "BYO Sales Header", a table extension, next to the standard "Sales Header").
+  const fullNames = new Set(seq.participants.map((k) => obj(k).name.toLowerCase()));
   const shortName = (k: string) => {
     const o = obj(k);
-    return o.ext && prefix && o.name.startsWith(prefix) ? o.name.slice(prefix.length) : o.name;
+    if (!o.ext || !prefix || !o.name.startsWith(prefix)) return o.name;
+    const short = o.name.slice(prefix.length);
+    return fullNames.has(short.toLowerCase()) ? o.name : short;
   };
   const cur = row >= 0 ? seq.messages[row] : undefined;
 
@@ -131,9 +136,9 @@ export function SequenceView({ process, step, row, selected, onSelect, onRow }: 
               onClick={() => onSelect(selected === k ? null : k)}
             >
               <span className="seq-actor-kind">
-                {KIND_SHORT[o.kind]} {o.id || ''}
+                {o.ext?.alKind.endsWith('extension') ? `${KIND_SHORT[o.kind]}EXT` : KIND_SHORT[o.kind]} {o.id || ''}
               </span>
-              <span className="seq-actor-name">{o.ext && prefix && o.name.startsWith(prefix) ? o.name.slice(prefix.length) : o.name}</span>
+              <span className="seq-actor-name">{shortName(k)}</span>
             </button>
           );
         })}

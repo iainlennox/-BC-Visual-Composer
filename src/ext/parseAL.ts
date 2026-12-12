@@ -180,6 +180,13 @@ const RECORD_OPS: Record<string, Op> = {
   calcsums: 'R',
 };
 
+/** Record methods that are never the extension's own procedures (skipped before looking for one). */
+const RECORD_BUILTINS = new Set(
+  'setrange setfilter reset init validate testfield transferfields copy copyfilters setcurrentkey next getfilter getfilters getrangemin getrangemax setautocalcfields setloadfields addloadfields fieldno fieldcaption tablecaption tablename recordid getview setview mark markedonly clearmarks locktable readisolation setrecfilter filtergroup changecompany count countapprox isempty hasfilter ascending setascending field fieldactive fieldname consistent currentkey security setpermissionfilter writepermission readpermission relation istemporary'.split(
+    ' ',
+  ),
+);
+
 const VAR_TYPES = 'Record|Codeunit|Page|Report|Enum|Query|XmlPort|Interface|TestPage';
 
 function parseVarDecls(text: string): VarDecl[] {
@@ -392,6 +399,8 @@ export function parseFile(file: SourceFile): { objects: ALObject[]; warnings: st
           if (v.type === 'Record') {
             const op = RECORD_OPS[method.toLowerCase()];
             if (op) p.actions.push({ kind: 'record', pos, var: v.name, table: v.target, op, method, temporary: v.temporary });
+            // Maybe a procedure on the extension's own table or table extension: the builder keeps it only if one exists.
+            else if (!RECORD_BUILTINS.has(method.toLowerCase())) p.actions.push({ kind: 'call', pos, var: v.name, objKind: 'table', target: v.target, method });
           } else if (v.type === 'Codeunit' || v.type === 'Page' || v.type === 'Report') {
             if (/^run(modal)?$/i.test(method) && v.type !== 'Codeunit') continue;
             p.actions.push({ kind: 'call', pos, var: v.name, objKind: v.type.toLowerCase(), target: v.target, method });
