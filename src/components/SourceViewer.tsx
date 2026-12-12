@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SOURCE_COMMIT, fetchSource, githubUrl, isLocalPath, localInfo, type SourceRequest } from '../data/source';
+import { inVSCode, openInEditor } from '../host';
 import { fileUrl, repoUrl } from '../ext/github';
 
 /** Opens the in-app source viewer. Provided by App. */
@@ -53,11 +54,13 @@ interface Props {
   req: SourceRequest;
   /** true = a panel beside the diagram; false = a pop-up over everything. */
   docked: boolean;
+  /** False on a narrow screen, where there is no room to dock beside the diagram. */
+  canDock?: boolean;
   onDock: (docked: boolean) => void;
   onClose: () => void;
 }
 
-export function SourceViewer({ req, docked, onDock, onClose }: Props) {
+export function SourceViewer({ req, docked, canDock = true, onDock, onClose }: Props) {
   const [lines, setLines] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [focus, setFocus] = useState(req.line);
@@ -195,6 +198,11 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
               />
               {query.trim().length >= 2 && <span className="muted">{matches.length ? `${hit + 1} / ${matches.length}` : 'none'}</span>}
             </div>
+            {inVSCode && local?.workspacePath !== undefined && (
+              <button className="src-gh" onClick={() => openInEditor(local.workspacePath!, focus)} title="Open this file at this line in the editor">
+                Open in editor
+              </button>
+            )}
             {linkTo(focus) && (
               <a
                 className="src-gh"
@@ -206,6 +214,7 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
                 Open on GitHub ↗
               </a>
             )}
+            {canDock && (
             <button
               className="src-dock"
               onClick={() => onDock(!docked)}
@@ -214,6 +223,7 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
             >
               {docked ? '⧉ Pop out' : '◨ Dock to side'}
             </button>
+            )}
             <button className="close" onClick={onClose} aria-label="Close">
               ×
             </button>

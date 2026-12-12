@@ -5,7 +5,7 @@
 import type { BCObject, Category, Fact, Flow, LayoutNode, ObjectKind, Op, Process, SeqMessage, Sequence, Step, StepNote, Touch } from '../model';
 import { CATALOG } from '../data/catalog';
 import { parseEventRef } from '../data/learn';
-import type { ALObject, ParsedExtension, Procedure } from './parseAL';
+import type { ALObject, Action, ParsedExtension, Procedure } from './parseAL';
 import type { GitHubOrigin } from './github';
 
 export interface LoadedExtension {
@@ -14,6 +14,8 @@ export interface LoadedExtension {
   parsed: ParsedExtension;
   /** Set when loaded from GitHub. */
   github?: GitHubOrigin;
+  /** Set when read from the open VS Code workspace: the app's folder there (see ext/load). */
+  workspace?: string;
 }
 
 const KIND_OF: Record<string, ObjectKind | undefined> = {
@@ -158,6 +160,28 @@ class ExtContext {
     return o.procedures.find((p) => p.name.toLowerCase() === lower);
   }
 
+  /**
+   * The extension's own procedure a call runs, if any: Codeunit.Run → OnRun; a method on a record → a
+   * procedure of the extension's table, or of a table extension that extends it.
+   */
+  callee(a: Extract<Action, { kind: 'call' }>): { o: ALObject; p: Procedure } | undefined {
+    if (a.method === 'OnRun') {
+      const t = this.find(a.objKind, a.target);
+      const p = t?.procedures.find((x) => x.type === 'trigger' && /^onrun$/i.test(x.name));
+      return t && p ? { o: t, p } : undefined;
+    }
+    const lower = a.target.toLowerCase();
+    const candidates =
+      a.objKind === 'table'
+        ? this.ext.parsed.objects.filter((o) => (o.kind === 'table' && o.name.toLowerCase() === lower) || (o.kind === 'tableextension' && o.extends?.toLowerCase() === lower))
+        : [this.find(a.objKind, a.target)].filter((o): o is ALObject => !!o);
+    for (const o of candidates) {
+      const p = this.proc(o, a.method);
+      if (p) return { o, p };
+    }
+    return undefined;
+  }
+
   trace(o: ALObject, p: Procedure): TraceStep[] {
     const out: TraceStep[] = [];
     const seen = new Set<string>();
@@ -171,10 +195,8 @@ class ExtContext {
           const q = this.proc(o, a.method);
           if (q) visit(o, q, depth, { o, p });
         } else if (a.kind === 'call') {
-          const t = this.find(a.objKind, a.target);
-          if (!t) continue;
-          const q = a.method === 'OnRun' ? t.procedures.find((x) => x.type === 'trigger' && /^onrun$/i.test(x.name)) : this.proc(t, a.method);
-          if (q) visit(t, q, depth + 1, { o, p });
+          const c = this.callee(a);
+          if (c) visit(c.o, c.p, depth + 1, { o, p });
         }
       }
     };
@@ -310,9 +332,12 @@ function stepFor(ctx: ExtContext, t: TraceStep, layout: Layout, isEntry: boolean
         sb.flow(selfKey, k, a.method);
       }
     } else if (a.kind === 'call') {
-      const own = ctx.find(a.objKind, a.target);
+      const callee = ctx.callee(a);
+      // A method on a record that isn't one of the extension's own procedures: a built-in, already shown as an operation.
+      if (a.objKind === 'table' && !callee) continue;
+      const own = callee?.o ?? ctx.find(a.objKind, a.target);
       const kind = a.objKind as ObjectKind;
-      const k = ctx.resolve(kind, a.target);
+      const k = (callee && ctx.key(callee.o)) || ctx.resolve(kind, a.target);
       if (!own) layout.place(k, 4);
       else layout.place(k, laneForDepth(t.depth + 1));
       if (k === selfKey) continue;
@@ -379,10 +404,11 @@ function buildSequence(ctx: ExtContext, e: Entry, stepOf: Map<string, number>): 
       else if (a.kind === 'error') msgs.push({ kind: 'error', from: self, label: a.text, step });
       else if (a.kind === 'message') msgs.push({ kind: 'message', from: self, label: a.text, step });
       else if (a.kind === 'local' || a.kind === 'call') {
-        const target = a.kind === 'local' ? o : ctx.find(a.objKind, a.target);
-        const q = target && (a.kind === 'call' && a.method === 'OnRun' ? target.procedures.find((x) => x.type === 'trigger' && /^onrun$/i.test(x.name)) : ctx.proc(target, a.method));
+        const c = a.kind === 'local' ? { o, p: ctx.proc(o, a.method) } : ctx.callee(a);
+        const target = c?.o;
+        const q = c?.p;
         if (!target || !q) {
-          if (a.kind === 'call') msgs.push({ kind: 'std', from: self, to: ctx.resolve(a.objKind as ObjectKind, a.target), label: a.method, step });
+          if (a.kind === 'call' && a.objKind !== 'table') msgs.push({ kind: 'std', from: self, to: ctx.resolve(a.objKind as ObjectKind, a.target), label: a.method, step });
           continue;
         }
         const qid = procId(target, q);
@@ -407,6 +433,36 @@ function buildSequence(ctx: ExtContext, e: Entry, stepOf: Map<string, number>): 
   };
   const participants = [...seen].sort((a, b) => rank(a) - rank(b) || seen.indexOf(a) - seen.indexOf(b));
   return { participants, messages: msgs };
+}
+
+const entryId = (slug: string, o: ALObject, p: Procedure) => `ext-${slug}-${slugify(`${KEY_SHORT[o.kind]}${o.id || slugify(o.name)}-${p.name}`)}`;
+
+/** A walkthrough someone asked for: from one procedure or trigger of a loaded extension. */
+export interface WalkRequest {
+  slug: string;
+  /** The file, as the extension's files are named (ExtObjectInfo.file). */
+  file: string;
+  /** A line in the procedure: its declaration, or anywhere in its body (e.g. the editor's cursor). */
+  line: number;
+}
+
+/** The procedure or trigger a line of a file falls in: the last one declared at or above it. */
+export function procedureAt(parsed: ParsedExtension, file: string, line: number): { o: ALObject; p: Procedure } | undefined {
+  const objs = parsed.objects.filter((o) => o.file === file && o.line <= line).sort((a, b) => b.line - a.line);
+  const o = objs[0];
+  if (!o) return undefined;
+  const p = o.procedures.filter((q) => q.line <= line).sort((a, b) => b.line - a.line)[0];
+  return p && { o, p };
+}
+
+/** Id of the process that walks through a procedure (the same as its entry point's, if it is one). */
+export function walkProcessId(slug: string, o: ALObject, p: Procedure) {
+  return entryId(slug, o, p);
+}
+
+/** Walk from any procedure: nothing outside the extension starts it here, so there is no first "raises" step. */
+function walkEntry(ctx: ExtContext, o: ALObject, p: Procedure): Entry {
+  return { o, p, sourceLabel: o.name, event: p.name, processId: entryId(ctx.ext.slug, o, p), processName: `${o.name} › ${p.name}`, trace: ctx.trace(o, p) };
 }
 
 function findEntries(ctx: ExtContext): Entry[] {
@@ -437,7 +493,7 @@ function findEntries(ctx: ExtContext): Entry[] {
         sourceKey,
         sourceLabel,
         event,
-        processId: `ext-${slug}-${slugify(`${KEY_SHORT[o.kind]}${o.id}-${p.name}`)}`,
+        processId: entryId(slug, o, p),
         processName: `${sourceLabel} › ${event}`,
         trace,
       });
@@ -619,10 +675,10 @@ export interface BuildResult {
   processes: Process[];
   objects: BCObject[];
   /** Per extension: entry points and how many standard steps they hook into. */
-  summaries: { slug: string; name: string; entries: number; hooks: number; objects: number; warnings: string[]; github?: GitHubOrigin }[];
+  summaries: { slug: string; name: string; entries: number; hooks: number; objects: number; warnings: string[]; github?: GitHubOrigin; workspace?: string }[];
 }
 
-export function buildExtensions(base: Process[], exts: LoadedExtension[], showOverlays: boolean): BuildResult {
+export function buildExtensions(base: Process[], exts: LoadedExtension[], showOverlays: boolean, walks: WalkRequest[] = []): BuildResult {
   const shared = new Map<string, BCObject>();
   const extProcesses: Process[] = [];
   const placements = new Map<string, Placement[]>();
@@ -656,6 +712,15 @@ export function buildExtensions(base: Process[], exts: LoadedExtension[], showOv
       built.push(entryProcess(ctx, e, hooks));
     }
     if (entries.length) extProcesses.push(mapProcess(ctx, entries, built), ...built);
+    // Walkthroughs asked for from a procedure (in VS Code, from the cursor), after the entry points.
+    for (const w of walks) {
+      if (w.slug !== ext.slug) continue;
+      const at = procedureAt(ext.parsed, w.file, w.line);
+      if (!at || !ctx.key(at.o)) continue;
+      const id = entryId(ext.slug, at.o, at.p);
+      if (extProcesses.some((p) => p.id === id)) continue;
+      extProcesses.push(entryProcess(ctx, walkEntry(ctx, at.o, at.p), []));
+    }
     objects.push(...ctx.objects.values());
     summaries.push({
       slug: ext.slug,
@@ -665,6 +730,7 @@ export function buildExtensions(base: Process[], exts: LoadedExtension[], showOv
       objects: ext.parsed.objects.length,
       warnings: ext.parsed.warnings,
       github: ext.github,
+      workspace: ext.workspace,
     });
   }
   objects.push(...shared.values());

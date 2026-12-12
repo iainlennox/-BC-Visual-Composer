@@ -15,6 +15,8 @@ interface Stored {
   files: { path: string; text: string }[];
   /** Set when loaded from GitHub: the repo, branch and commit read (never a token). */
   github?: GitHubOrigin;
+  /** Read from the open VS Code workspace (see ExtensionSource.workspace). */
+  workspace?: string;
 }
 
 export interface StoreState {
@@ -30,7 +32,7 @@ export function toLoaded(sources: Stored[]): LoadedExtension[] {
     let slug = slugify(manifest.name);
     for (let n = 2; used.has(slug); n++) slug = `${slugify(manifest.name)}-${n}`;
     used.add(slug);
-    return { slug, parsed: parseExtension(manifest, s.files), files: s.files, github: s.github };
+    return { slug, parsed: parseExtension(manifest, s.files), files: s.files, github: s.github, workspace: s.workspace };
   });
   // The source viewer reads extension files from here; they never leave the browser.
   setLocalSources(loaded);
@@ -46,7 +48,9 @@ export function loadStored(): StoreState {
   }
 }
 
-export function save(sources: Stored[]): boolean {
+export function save(all: Stored[]): boolean {
+  // The workspace's own extensions are read again each time VS Code opens the view.
+  const sources = all.filter((s) => s.workspace === undefined);
   try {
     if (sources.length) localStorage.setItem(KEY, JSON.stringify(sources));
     else localStorage.removeItem(KEY);
@@ -62,7 +66,13 @@ export function addSources(current: Stored[], incoming: ExtensionSource[]): Stor
   const next = [...current];
   for (const g of incoming) {
     // Keep only what is stored (not the grouping's root folder, which github already records).
-    const src: Stored = { name: g.name, manifest: g.manifest, files: g.files, ...(g.github ? { github: g.github } : {}) };
+    const src: Stored = {
+      name: g.name,
+      manifest: g.manifest,
+      files: g.files,
+      ...(g.github ? { github: g.github } : {}),
+      ...(g.workspace !== undefined ? { workspace: g.workspace } : {}),
+    };
     const m = idOf(src);
     const i = next.findIndex((c) => {
       const cm = idOf(c);

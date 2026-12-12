@@ -12,12 +12,14 @@ import { Logo, WELCOME_KEY, Welcome } from './components/Welcome';
 import { VERSION, resetApp } from './version';
 import { Tour, type TourApi } from './components/Tour';
 import { SourceContext, SourceViewer } from './components/SourceViewer';
-import { sourceReqFor, type SourceRequest } from './data/source';
+import { isLocalPath, localInfo, sourceReqFor, type SourceRequest } from './data/source';
+import { inVSCode, onHostMessage, openInEditor, postToHost } from './host';
 
 /** The process the welcome tour plays. */
 const TOUR_PROCESS = 'sales-order-post';
 import type { CSSProperties } from 'react';
-import { buildExtensions } from './ext/build';
+import { buildExtensions, procedureAt, walkProcessId, type WalkRequest } from './ext/build';
+import { WalkContext } from './walk';
 import { addSources, loadOverlayPref, loadStored, save, saveOverlayPref, toLoaded } from './ext/store';
 import { loadFromGitHub, type GitHubLoad, type GitHubOrigin, type RepoTarget } from './ext/github';
 import { groupByApp, readDataTransfer, type ExtensionSource, type RawFile } from './ext/load';
@@ -33,6 +35,8 @@ import { CATALOG, objectTitle } from './data/catalog';
 const Graph3D = lazy(() => import('./components/Graph3D'));
 
 const PLAY_MS = 3000;
+/** Below this width the layout goes compact (see `compact` in App). */
+const COMPACT_W = 1100;
 const FOCUS_KEY = 'bcvc.focus';
 const FOCUS_CYCLE: FocusMode[] = ['hide', 'fade', 'off'];
 const ROW_MS = 1400;
@@ -96,20 +100,36 @@ function readHash(processes: Process[]) {
   return { procId: p.id, step, objKey: objKey && CATALOG[objKey] ? objKey : null, event: event || null };
 }
 
+/** The app's name from its app.json, or the folder's when that can't be read (e.g. half-typed in the editor). */
+function manifestName(g: ExtensionSource): string {
+  try {
+    return (g.manifest && JSON.parse(g.manifest).name) || g.name;
+  } catch {
+    return g.name;
+  }
+}
+
 export default function App() {
   // Extensions the user loaded into this browser. Built into extra processes + overlays on the standard ones.
   const [store, setStore] = useState(loadStored);
   const [overlays, setOverlays] = useState(loadOverlayPref);
   const [extError, setExtError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  // In VS Code: the extensions in the open workspace, read by the extension host (never saved here).
+  const [workspace, setWorkspace] = useState<ExtensionSource[]>([]);
+  // A workspace extension replaces a saved copy of the same app.
+  const sources = useMemo(() => (workspace.length ? addSources(store.sources, workspace) : store.sources), [store, workspace]);
+  const loaded = useMemo(() => toLoaded(sources), [sources]);
+  // Walkthroughs started from a procedure ("Walk through from here"), kept until the page reloads.
+  const [walks, setWalks] = useState<WalkRequest[]>([]);
   const built = useMemo(() => {
-    const r = buildExtensions(PROCESSES, toLoaded(store.sources), overlays);
-    if (import.meta.env.DEV && store.sources.length) {
+    const r = buildExtensions(PROCESSES, loaded, overlays, walks);
+    if (import.meta.env.DEV && sources.length) {
       const problems = validateProcesses(r.processes);
       if (problems.length) console.error('Extension process problems:\n' + problems.join('\n'));
     }
     return r;
-  }, [store, overlays]);
+  }, [loaded, overlays, walks]);
   const processes = built.processes;
   useEffect(() => saveOverlayPref(overlays), [overlays]);
 
@@ -142,6 +162,15 @@ export default function App() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
   const MIN_MAIN = 420;
+  // Narrow (a VS Code panel beside the code, a laptop, a tablet): the sidebar and the details slide over the
+  // diagram instead of taking columns of their own, so the diagram keeps the width.
+  const compact = winW < COMPACT_W;
+  const [sideOverlay, setSideOverlay] = useState(false);
+  useEffect(() => {
+    if (!compact) setSideOverlay(false);
+  }, [compact]);
+  // When the extension host last sent the workspace (shown in VS Code instead of the load buttons).
+  const [workspaceAt, setWorkspaceAt] = useState<Date | null>(null);
   const [speed, setSpeed] = useState(readSpeed);
   useEffect(() => localStorage.setItem(SPEED_KEY, String(speed)), [speed]);
   /** In the sequence view: the current row (one call), or -1 before the first. */
@@ -173,16 +202,23 @@ export default function App() {
   }, [procId, step]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showKeys, setShowKeys] = useState(false);
   // Splash on the first visit; reopened from the logo.
-  const [welcome, setWelcome] = useState(() => localStorage.getItem(WELCOME_KEY) !== '1');
+  // Not in VS Code: the panel opens on the user's own code, and the splash would cover it.
+  const [welcome, setWelcome] = useState(() => !inVSCode && localStorage.getItem(WELCOME_KEY) !== '1');
   const closeWelcome = () => {
     setWelcome(false);
     localStorage.setItem(WELCOME_KEY, '1');
   };
   const [touring, setTouring] = useState(false);
   const [sourceReq, setSourceReq] = useState<SourceRequest | null>(null);
+  /** Show source: in VS Code a workspace file opens in the editor, everything else in the in-app viewer. */
+  const openSource = useCallback((req: SourceRequest) => {
+    const ws = inVSCode && isLocalPath(req.path) ? localInfo(req.path).workspacePath : undefined;
+    if (ws !== undefined) openInEditor(ws, req.line);
+    else setSourceReq(req);
+  }, []);
   const sourceOpenRef = useRef(false);
   // Docked, the viewer sits beside the diagram, so the app's shortcuts keep working.
-  sourceOpenRef.current = sourceReq !== null && !panels.sourceDocked;
+  sourceOpenRef.current = sourceReq !== null && !(panels.sourceDocked && winW >= COMPACT_W);
   // Docked, the code follows the diagram: picking another box shows that object's source.
   const sourceDockedRef = useRef(false);
   sourceDockedRef.current = panels.sourceDocked;
@@ -221,11 +257,11 @@ export default function App() {
         return false;
       }
       if (origin) groups = groups.map((g) => ({ ...g, github: origin(g) }));
-      const sources = addSources(store.sources, groups);
-      const persisted = save(sources);
-      setStore({ sources, persisted });
-      const next = buildExtensions(PROCESSES, toLoaded(sources), overlays);
-      const name = groups[0].manifest ? JSON.parse(groups[0].manifest).name ?? groups[0].name : groups[0].name;
+      const stored = addSources(store.sources, groups);
+      const persisted = save(stored);
+      setStore({ sources: stored, persisted });
+      const next = buildExtensions(PROCESSES, toLoaded(workspace.length ? addSources(stored, workspace) : stored), overlays);
+      const name = manifestName(groups[0]);
       const map = next.processes.find((p) => p.area === 'Extensions' && p.group === name && p.id.endsWith('-map'));
       if (map) pick(map.id);
       else setExtError(`Loaded ${name}, but found no event subscribers or triggers with code in it, so there is nothing to walk through.`);
@@ -248,13 +284,78 @@ export default function App() {
     );
   };
 
-  const removeExtension = (slug: string) => {
-    const loaded = toLoaded(store.sources);
-    const i = loaded.findIndex((l) => l.slug === slug);
-    if (i < 0) return;
-    const sources = store.sources.filter((_, j) => j !== i);
-    setStore({ sources, persisted: save(sources) });
+  /** Open a walkthrough from the procedure at a line of an extension's file. Returns why not, if it can't. */
+  const walkFrom = (slug: string, file: string, line: number): string | null => {
+    const ext = loaded.find((l) => l.slug === slug);
+    const at = ext && procedureAt(ext.parsed, file, line);
+    if (!ext || !at) return 'Put the cursor inside a procedure or trigger.';
+    if (!/^(table|tableextension|codeunit|page|pageextension|report|reportextension)$/.test(at.o.kind))
+      return `${at.o.name} is ${/^[aeiou]/i.test(at.o.kind) ? 'an' : 'a'} ${at.o.kind}: only tables, codeunits, pages and reports can be walked through.`;
+    const id = walkProcessId(slug, at.o, at.p);
+    // Keyed by the declaration's line, so asking again from elsewhere in the procedure adds nothing.
+    setWalks((w) => (w.some((x) => x.slug === slug && x.file === file && x.line === at.p.line) ? w : [...w, { slug, file, line: at.p.line }]));
+    pick(id);
+    return null;
   };
+
+  const removeExtension = (slug: string) => {
+    const i = loaded.findIndex((l) => l.slug === slug);
+    const gone = sources[i];
+    if (!gone || gone.workspace !== undefined) return; // the workspace's own extensions come and go with it
+    const stored = store.sources.filter((s) => s !== gone);
+    setStore({ sources: stored, persisted: save(stored) });
+  };
+
+  // In VS Code: "Walk through from here" in the editor. The path is as the extension host sent it.
+  const walkRef = useRef((path: string, line: number) => {});
+  const pendingWalk = useRef<{ path: string; line: number } | null>(null);
+  walkRef.current = (path, line) => {
+    // Opening the panel from the command sends the files and this together: wait until they're built.
+    if (!loaded.some((l) => l.workspace !== undefined)) {
+      pendingWalk.current = { path, line };
+      return;
+    }
+    pendingWalk.current = null;
+    // The workspace extension whose folder holds the file (the deepest one, for nested apps).
+    const ext = loaded
+      .filter((l) => l.workspace !== undefined && (l.workspace === '' || path.startsWith(`${l.workspace}/`)))
+      .sort((a, b) => b.workspace!.length - a.workspace!.length)[0];
+    const why = ext ? walkFrom(ext.slug, ext.workspace ? path.slice(ext.workspace.length + 1) : path, line) : 'This file isn’t part of an extension in the workspace (no app.json above it).';
+    if (why) postToHost({ type: 'notice', text: why });
+  };
+
+  useEffect(() => {
+    const w = pendingWalk.current;
+    if (w) walkRef.current(w.path, w.line);
+  }, [loaded]);
+
+  // In VS Code: take the workspace's AL from the extension host, now and whenever it changes.
+  const shownWorkspace = useRef(false);
+  useEffect(() => {
+    const off = onHostMessage((msg) => {
+      if (msg.type === 'showProcedure') {
+        // From the editor: show the calls in order, with the steps under them.
+        setViews((v) => ({ ...v, ext: 'sequence' }));
+        setPanels((p) => ({ ...p, stepsOpen: true }));
+        setSideOverlay(false);
+        select(null);
+        walkRef.current(msg.path, msg.line);
+        return;
+      }
+      const groups = groupByApp(msg.files).map((g) => ({ ...g, workspace: g.root ?? '' }));
+      setWorkspace(groups);
+      setWorkspaceAt(new Date());
+      if (shownWorkspace.current || !groups.length) return;
+      // The first time, open the workspace extension's map, as loading one by hand does.
+      shownWorkspace.current = true;
+      const next = buildExtensions(PROCESSES, toLoaded(addSources(store.sources, groups)), overlays);
+      const name = manifestName(groups[0]);
+      const map = next.processes.find((p) => p.area === 'Extensions' && p.group === name && p.id.endsWith('-map'));
+      if (map) pick(map.id);
+    });
+    postToHost({ type: 'ready' });
+    return off;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Navigation. In the sequence view, Prev/Next/Play move one call (row) at a time and the step follows
   // the procedure that row belongs to; otherwise they move one step at a time.
@@ -319,7 +420,8 @@ export default function App() {
   // Keep #process/step in the URL so a step can be linked to directly.
   useEffect(() => {
     const extra = selected ? `/${selected}${focusEvent ? `/${focusEvent}` : ''}` : '';
-    history.replaceState(null, '', `#${procId}/${step + 1}${extra}`);
+    // A full URL, not just '#…': in VS Code a <base> points relative URLs at another origin.
+    history.replaceState(null, '', `${location.href.split('#')[0]}#${procId}/${step + 1}${extra}`);
   }, [procId, step, selected, focusEvent]);
 
   // Auto-advance while playing, at the chosen speed.
@@ -369,7 +471,7 @@ export default function App() {
   }, [togglePlay]);
 
   // The docked source panel: half the window unless resized, always leaving the diagram some room.
-  const docked = sourceReq !== null && panels.sourceDocked;
+  const docked = sourceReq !== null && panels.sourceDocked && !compact;
   // The middle column must fit the step list (it shrinks to 180px) beside the step text (300px).
   const mainNeed = Math.max(MIN_MAIN, (panels.listOpen ? 180 : 40) + 300) + 20;
   const SOURCE_MIN = 320;
@@ -386,6 +488,30 @@ export default function App() {
   const bodyH = winH - 74;
   const dockDetailMax = Math.max(160, bodyH - 200);
   const dockDetailH = Math.min(dockDetailMax, Math.max(160, panels.dockDetail ?? Math.round(bodyH * 0.45)));
+  const sideContent = (
+    <ProcessList
+      processes={processes}
+      planned={PLANNED}
+      activeId={process.id}
+      onPick={(id: string) => {
+        pick(id);
+        setSideOverlay(false);
+      }}
+      extensions={
+        <ExtensionPanel
+          summaries={built.summaries}
+          persisted={store.persisted}
+          overlays={overlays}
+          onOverlays={setOverlays}
+          error={extError}
+          onLoad={loadFiles}
+          onLoadGitHub={loadGitHub}
+          onRemove={removeExtension}
+          workspaceAt={inVSCode ? workspaceAt : undefined}
+        />
+      }
+    />
+  );
   const nodeDetail = selected && (
     <NodeDetail
       process={process}
@@ -400,9 +526,10 @@ export default function App() {
   );
 
   return (
-    <SourceContext.Provider value={setSourceReq}>
+    <SourceContext.Provider value={openSource}>
+    <WalkContext.Provider value={walkFrom}>
     <div
-      className="app"
+      className={`app${compact ? ' is-compact' : ''}${inVSCode ? ' in-vscode' : ''}`}
       style={
         {
           '--side-w': `${sideW}px`,
@@ -414,7 +541,8 @@ export default function App() {
         } as CSSProperties
       }
       onDragOver={(e) => {
-        if (![...e.dataTransfer.types].includes('Files')) return;
+        // In VS Code the workspace is the source: nothing to drop.
+        if (inVSCode || ![...e.dataTransfer.types].includes('Files')) return;
         e.preventDefault();
         setDragging(true);
       }}
@@ -422,7 +550,7 @@ export default function App() {
         if (!e.relatedTarget || !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setDragging(false);
       }}
       onDrop={(e) => {
-        if (![...e.dataTransfer.types].includes('Files')) return;
+        if (inVSCode || ![...e.dataTransfer.types].includes('Files')) return;
         e.preventDefault();
         setDragging(false);
         const dt = e.dataTransfer;
@@ -440,10 +568,11 @@ export default function App() {
       )}
       <header className="topbar">
         <button className="brand" onClick={() => setWelcome(true)} title="About BC Visual Composer">
-          <Logo size={22} /> BC Visual Composer
+          <Logo size={22} /> <span className="brand-name">BC Visual Composer</span>
         </button>
         <div className="crumb">
-          {process.area} / <strong>{process.name}</strong>
+          <span className="crumb-area">{process.area} / </span>
+          <strong>{process.name}</strong>
         </div>
         <GlobalSearch
           ref={searchRef}
@@ -453,6 +582,7 @@ export default function App() {
             if (objKey) setSelected(objKey);
           }}
         />
+        {!inVSCode && (
         <button
           className="reset-btn"
           title="Forget everything this browser remembers and start fresh"
@@ -464,6 +594,7 @@ export default function App() {
         >
           ↺ Reset
         </button>
+        )}
         <button className="keys-btn" onClick={() => setShowKeys(true)} title="Keyboard shortcuts (?)">
           ?
         </button>
@@ -497,28 +628,22 @@ export default function App() {
       )}
 
       <div className="body">
-        {panels.sideOpen ? (
+        {compact ? (
+          <>
+            <button className="side-rail" onClick={() => setSideOverlay(true)} title="Show the processes and your extensions">
+              <span>›</span>
+              <span className="side-rail-label">Processes</span>
+            </button>
+            {sideOverlay && (
+              <>
+                <div className="overlay-backdrop" onClick={() => setSideOverlay(false)} />
+                <div className="side side-overlay">{sideContent}</div>
+              </>
+            )}
+          </>
+        ) : panels.sideOpen ? (
         <>
-        <div className="side">
-        <ProcessList
-          processes={processes}
-          planned={PLANNED}
-          activeId={process.id}
-          onPick={pick}
-          extensions={
-            <ExtensionPanel
-              summaries={built.summaries}
-              persisted={store.persisted}
-              overlays={overlays}
-              onOverlays={setOverlays}
-              error={extError}
-              onLoad={loadFiles}
-              onLoadGitHub={loadGitHub}
-              onRemove={removeExtension}
-            />
-          }
-        />
-        </div>
+        <div className="side">{sideContent}</div>
         <Splitter
           dir="col"
           label="the sidebar"
@@ -629,7 +754,8 @@ export default function App() {
           />
         </main>
 
-        {selected && !docked && (
+        {compact && selected && <div className="detail-overlay">{nodeDetail}</div>}
+        {!compact && selected && !docked && (
           <Splitter
             dir="col"
             label="the details panel"
@@ -642,7 +768,7 @@ export default function App() {
             icon="›"
           />
         )}
-        {!docked && nodeDetail}
+        {!compact && !docked && nodeDetail}
         {docked && (
           <Splitter
             dir="col"
@@ -662,7 +788,8 @@ export default function App() {
           {sourceReq && (
             <SourceViewer
               req={sourceReq}
-              docked={panels.sourceDocked}
+              docked={docked}
+              canDock={!compact}
               onDock={(d) => setPanel('sourceDocked', d)}
               onClose={() => setSourceReq(null)}
             />
@@ -684,6 +811,7 @@ export default function App() {
         </div>
       </div>
 
+      {!inVSCode && (
       <footer className="statusbar">
         <span className="version">v{VERSION}</span>
         <span><span className="dot" /> Static model</span>
@@ -699,7 +827,9 @@ export default function App() {
           <a href="https://notes.lennoxfamily.net" target="_blank" rel="noopener noreferrer">notes.lennoxfamily.net</a>
         </span>
       </footer>
+      )}
     </div>
+    </WalkContext.Provider>
     </SourceContext.Provider>
   );
 }

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:vscode": "tsc -b && vite build --base ./ --outDir vscode-extension/media --emptyOutDir",
     "preview": "vite preview",
     "check": "tsx scripts/check.ts",
     "learn": "python3 -I scripts/learn_sync.py",

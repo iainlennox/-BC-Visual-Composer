@@ -60,6 +60,10 @@ saying what the subscriber does: when it exits early, what it writes, and any er
 Each entry point also gets its own walkthrough. The **Sequence** view shows the calls between objects in order, one row
 at a time, with early exits, record reads and writes, and errors.
 
+Code that standard BC never calls directly, such as your own posting codeunits, can be walked through too: click one of
+your objects and press **▶ walk through** next to a procedure. The walkthrough follows its calls into your other
+codeunits (including `Codeunit.Run`) and into procedures on your tables and table extensions.
+
 ![The walkthrough of the Credit Hold subscriber in the Sequence view: calls between Sales-Post, the extension's codeunits and the tables, with row 9 highlighted](docs/images/extension-sequence.png)
 
 To try it, load the made-up sample in [`examples/credit-hold`](examples/credit-hold): a small extension that blocks

@@ -1,3 +1,4 @@
+import { lightTheme } from '../host';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Background, Controls, MarkerType, ReactFlow, useReactFlow, useStore } from '@xyflow/react';
 import { FlowEdge, type FlowEdgeType } from './FlowEdge';
@@ -11,7 +12,8 @@ const ROW_H = 60;
 const nodeTypes = { bc: BCNode, lane: LaneNode };
 const edgeTypes = { flow: FlowEdge };
 
-const EDGE_COLOR = { active: '#38bdf8', done: '#64748b', idle: '#475569', future: '#2a3446' } as const;
+// CSS variables, so a VS Code theme can change them (styles.css).
+const EDGE_COLOR = { active: 'var(--edge-active)', done: 'var(--edge-done)', idle: 'var(--edge-idle)', future: 'var(--edge-future)' } as const;
 
 /** How strongly to push back elements that are not on the path being followed. */
 export type FocusMode = 'off' | 'fade' | 'hide';
@@ -220,10 +222,10 @@ export function FlowCanvas({ process, step, selected, onSelect, focus, onFocusCh
       onNodeClick={(_, n) => n.type === 'bc' && n.selectable !== false && onSelect(n.id === selected ? null : n.id)}
       onPaneClick={() => onSelect(null)}
       proOptions={{ hideAttribution: true }}
-      colorMode="dark"
+      colorMode={lightTheme() ? 'light' : 'dark'}
     >
       <FollowStep ids={followIds} enabled={follow} stepKey={`${process.id}/${step}`} reserveBottom={reserveBottom} />
-      <Background color="#1e293b" gap={24} />
+      <Background gap={24} />
       <Controls showInteractive={false} />
     </ReactFlow>
     </>
