@@ -12,12 +12,18 @@ interface Props {
   onLoad: (read: () => Promise<RawFile[]>) => Promise<boolean>;
   onLoadGitHub: (target: RepoTarget, token: string, onProgress: (done: number, total: number) => void) => Promise<boolean>;
   onRemove: (slug: string) => void;
+  /**
+   * In VS Code: when the workspace was last read (null until it has been). The workspace is the source
+   * there, so the panel shows that instead of the load buttons.
+   */
+  workspaceAt?: Date | null;
 }
 
 /** Short form of a GitHub origin for the extension list, e.g. "owner/repo · main @ 1a2b3c4". */
 const originLabel = (g: GitHubOrigin) => `${g.owner}/${g.repo}${g.root ? `/${g.root}` : ''} · ${g.ref} @ ${g.commit.slice(0, 7)}`;
 
-export function ExtensionPanel({ summaries, persisted, overlays, onOverlays, error, onLoad, onLoadGitHub, onRemove }: Props) {
+export function ExtensionPanel({ summaries, persisted, overlays, onOverlays, error, onLoad, onLoadGitHub, onRemove, workspaceAt }: Props) {
+  const workspace = workspaceAt !== undefined;
   const folderRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -63,7 +69,7 @@ export function ExtensionPanel({ summaries, persisted, overlays, onOverlays, err
     setRefreshing(null);
   };
   // Folded to one line until the user opens it or loads something: most visitors never will.
-  const [open, setOpen] = useState(() => summaries.length > 0 || localStorage.getItem('bcvc.extOpen') === '1');
+  const [open, setOpen] = useState(() => workspace || summaries.length > 0 || localStorage.getItem('bcvc.extOpen') === '1');
   useEffect(() => localStorage.setItem('bcvc.extOpen', open ? '1' : '0'), [open]);
   useEffect(() => {
     if (summaries.length || error) setOpen(true);
@@ -89,10 +95,10 @@ export function ExtensionPanel({ summaries, persisted, overlays, onOverlays, err
     <div className="ext-panel">
       <div className="panel-title ext-title">
         <button className="ext-fold" onClick={() => setOpen(!open)} aria-expanded={open} title={open ? 'Fold' : 'Load your own extension to see how it hooks into BC'}>
-          <span className={`chev ${open ? 'open' : ''}`}>›</span> Your extensions
+          <span className={`chev ${open ? 'open' : ''}`}>›</span> {workspace ? 'This workspace' : 'Your extensions'}
           {summaries.length > 0 && <span className="area-count">{summaries.length}</span>}
         </button>
-        {open && (
+        {open && !workspace && (
           <button className="link" onClick={() => setHelp(!help)} aria-expanded={help}>
             {help ? 'hide help' : 'how?'}
           </button>
@@ -147,6 +153,16 @@ export function ExtensionPanel({ summaries, persisted, overlays, onOverlays, err
         </div>
       ))}
 
+      {workspace && (
+        <div className="ext-status" title="Read from the open folders. It updates when you save a .al file or app.json.">
+          {workspaceAt
+            ? summaries.length
+              ? `Updated ${workspaceAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · updates on save`
+              : 'No AL extension found in this workspace (no .al files).'
+            : 'Reading the workspace…'}
+        </div>
+      )}
+      {!workspace && (
       <div className="ext-actions">
         <button onClick={() => folderRef.current?.click()} disabled={busy} title="Load the extension's folder (with app.json and its .al files)">
           {busy ? 'Reading…' : 'Folder…'}
@@ -163,6 +179,7 @@ export function ExtensionPanel({ summaries, persisted, overlays, onOverlays, err
           GitHub…
         </button>
       </div>
+      )}
       {gh && (
         <form
           className="gh-form"

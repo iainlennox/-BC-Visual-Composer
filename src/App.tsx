@@ -35,6 +35,8 @@ import { CATALOG, objectTitle } from './data/catalog';
 const Graph3D = lazy(() => import('./components/Graph3D'));
 
 const PLAY_MS = 3000;
+/** Below this width the layout goes compact (see `compact` in App). */
+const COMPACT_W = 1100;
 const FOCUS_KEY = 'bcvc.focus';
 const FOCUS_CYCLE: FocusMode[] = ['hide', 'fade', 'off'];
 const ROW_MS = 1400;
@@ -160,6 +162,15 @@ export default function App() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
   const MIN_MAIN = 420;
+  // Narrow (a VS Code panel beside the code, a laptop, a tablet): the sidebar and the details slide over the
+  // diagram instead of taking columns of their own, so the diagram keeps the width.
+  const compact = winW < COMPACT_W;
+  const [sideOverlay, setSideOverlay] = useState(false);
+  useEffect(() => {
+    if (!compact) setSideOverlay(false);
+  }, [compact]);
+  // When the extension host last sent the workspace (shown in VS Code instead of the load buttons).
+  const [workspaceAt, setWorkspaceAt] = useState<Date | null>(null);
   const [speed, setSpeed] = useState(readSpeed);
   useEffect(() => localStorage.setItem(SPEED_KEY, String(speed)), [speed]);
   /** In the sequence view: the current row (one call), or -1 before the first. */
@@ -191,7 +202,8 @@ export default function App() {
   }, [procId, step]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showKeys, setShowKeys] = useState(false);
   // Splash on the first visit; reopened from the logo.
-  const [welcome, setWelcome] = useState(() => localStorage.getItem(WELCOME_KEY) !== '1');
+  // Not in VS Code: the panel opens on the user's own code, and the splash would cover it.
+  const [welcome, setWelcome] = useState(() => !inVSCode && localStorage.getItem(WELCOME_KEY) !== '1');
   const closeWelcome = () => {
     setWelcome(false);
     localStorage.setItem(WELCOME_KEY, '1');
@@ -206,7 +218,7 @@ export default function App() {
   }, []);
   const sourceOpenRef = useRef(false);
   // Docked, the viewer sits beside the diagram, so the app's shortcuts keep working.
-  sourceOpenRef.current = sourceReq !== null && !panels.sourceDocked;
+  sourceOpenRef.current = sourceReq !== null && !(panels.sourceDocked && winW >= COMPACT_W);
   // Docked, the code follows the diagram: picking another box shows that object's source.
   const sourceDockedRef = useRef(false);
   sourceDockedRef.current = panels.sourceDocked;
@@ -322,11 +334,17 @@ export default function App() {
   useEffect(() => {
     const off = onHostMessage((msg) => {
       if (msg.type === 'showProcedure') {
+        // From the editor: show the calls in order, with the steps under them.
+        setViews((v) => ({ ...v, ext: 'sequence' }));
+        setPanels((p) => ({ ...p, stepsOpen: true }));
+        setSideOverlay(false);
+        select(null);
         walkRef.current(msg.path, msg.line);
         return;
       }
       const groups = groupByApp(msg.files).map((g) => ({ ...g, workspace: g.root ?? '' }));
       setWorkspace(groups);
+      setWorkspaceAt(new Date());
       if (shownWorkspace.current || !groups.length) return;
       // The first time, open the workspace extension's map, as loading one by hand does.
       shownWorkspace.current = true;
@@ -453,7 +471,7 @@ export default function App() {
   }, [togglePlay]);
 
   // The docked source panel: half the window unless resized, always leaving the diagram some room.
-  const docked = sourceReq !== null && panels.sourceDocked;
+  const docked = sourceReq !== null && panels.sourceDocked && !compact;
   // The middle column must fit the step list (it shrinks to 180px) beside the step text (300px).
   const mainNeed = Math.max(MIN_MAIN, (panels.listOpen ? 180 : 40) + 300) + 20;
   const SOURCE_MIN = 320;
@@ -470,6 +488,30 @@ export default function App() {
   const bodyH = winH - 74;
   const dockDetailMax = Math.max(160, bodyH - 200);
   const dockDetailH = Math.min(dockDetailMax, Math.max(160, panels.dockDetail ?? Math.round(bodyH * 0.45)));
+  const sideContent = (
+    <ProcessList
+      processes={processes}
+      planned={PLANNED}
+      activeId={process.id}
+      onPick={(id: string) => {
+        pick(id);
+        setSideOverlay(false);
+      }}
+      extensions={
+        <ExtensionPanel
+          summaries={built.summaries}
+          persisted={store.persisted}
+          overlays={overlays}
+          onOverlays={setOverlays}
+          error={extError}
+          onLoad={loadFiles}
+          onLoadGitHub={loadGitHub}
+          onRemove={removeExtension}
+          workspaceAt={inVSCode ? workspaceAt : undefined}
+        />
+      }
+    />
+  );
   const nodeDetail = selected && (
     <NodeDetail
       process={process}
@@ -487,7 +529,7 @@ export default function App() {
     <SourceContext.Provider value={openSource}>
     <WalkContext.Provider value={walkFrom}>
     <div
-      className="app"
+      className={`app${compact ? ' is-compact' : ''}${inVSCode ? ' in-vscode' : ''}`}
       style={
         {
           '--side-w': `${sideW}px`,
@@ -499,7 +541,8 @@ export default function App() {
         } as CSSProperties
       }
       onDragOver={(e) => {
-        if (![...e.dataTransfer.types].includes('Files')) return;
+        // In VS Code the workspace is the source: nothing to drop.
+        if (inVSCode || ![...e.dataTransfer.types].includes('Files')) return;
         e.preventDefault();
         setDragging(true);
       }}
@@ -507,7 +550,7 @@ export default function App() {
         if (!e.relatedTarget || !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setDragging(false);
       }}
       onDrop={(e) => {
-        if (![...e.dataTransfer.types].includes('Files')) return;
+        if (inVSCode || ![...e.dataTransfer.types].includes('Files')) return;
         e.preventDefault();
         setDragging(false);
         const dt = e.dataTransfer;
@@ -525,10 +568,11 @@ export default function App() {
       )}
       <header className="topbar">
         <button className="brand" onClick={() => setWelcome(true)} title="About BC Visual Composer">
-          <Logo size={22} /> BC Visual Composer
+          <Logo size={22} /> <span className="brand-name">BC Visual Composer</span>
         </button>
         <div className="crumb">
-          {process.area} / <strong>{process.name}</strong>
+          <span className="crumb-area">{process.area} / </span>
+          <strong>{process.name}</strong>
         </div>
         <GlobalSearch
           ref={searchRef}
@@ -538,6 +582,7 @@ export default function App() {
             if (objKey) setSelected(objKey);
           }}
         />
+        {!inVSCode && (
         <button
           className="reset-btn"
           title="Forget everything this browser remembers and start fresh"
@@ -549,6 +594,7 @@ export default function App() {
         >
           ↺ Reset
         </button>
+        )}
         <button className="keys-btn" onClick={() => setShowKeys(true)} title="Keyboard shortcuts (?)">
           ?
         </button>
@@ -582,28 +628,22 @@ export default function App() {
       )}
 
       <div className="body">
-        {panels.sideOpen ? (
+        {compact ? (
+          <>
+            <button className="side-rail" onClick={() => setSideOverlay(true)} title="Show the processes and your extensions">
+              <span>›</span>
+              <span className="side-rail-label">Processes</span>
+            </button>
+            {sideOverlay && (
+              <>
+                <div className="overlay-backdrop" onClick={() => setSideOverlay(false)} />
+                <div className="side side-overlay">{sideContent}</div>
+              </>
+            )}
+          </>
+        ) : panels.sideOpen ? (
         <>
-        <div className="side">
-        <ProcessList
-          processes={processes}
-          planned={PLANNED}
-          activeId={process.id}
-          onPick={pick}
-          extensions={
-            <ExtensionPanel
-              summaries={built.summaries}
-              persisted={store.persisted}
-              overlays={overlays}
-              onOverlays={setOverlays}
-              error={extError}
-              onLoad={loadFiles}
-              onLoadGitHub={loadGitHub}
-              onRemove={removeExtension}
-            />
-          }
-        />
-        </div>
+        <div className="side">{sideContent}</div>
         <Splitter
           dir="col"
           label="the sidebar"
@@ -714,7 +754,8 @@ export default function App() {
           />
         </main>
 
-        {selected && !docked && (
+        {compact && selected && <div className="detail-overlay">{nodeDetail}</div>}
+        {!compact && selected && !docked && (
           <Splitter
             dir="col"
             label="the details panel"
@@ -727,7 +768,7 @@ export default function App() {
             icon="›"
           />
         )}
-        {!docked && nodeDetail}
+        {!compact && !docked && nodeDetail}
         {docked && (
           <Splitter
             dir="col"
@@ -747,7 +788,8 @@ export default function App() {
           {sourceReq && (
             <SourceViewer
               req={sourceReq}
-              docked={panels.sourceDocked}
+              docked={docked}
+              canDock={!compact}
               onDock={(d) => setPanel('sourceDocked', d)}
               onClose={() => setSourceReq(null)}
             />
@@ -769,6 +811,7 @@ export default function App() {
         </div>
       </div>
 
+      {!inVSCode && (
       <footer className="statusbar">
         <span className="version">v{VERSION}</span>
         <span><span className="dot" /> Static model</span>
@@ -784,6 +827,7 @@ export default function App() {
           <a href="https://notes.lennoxfamily.net" target="_blank" rel="noopener noreferrer">notes.lennoxfamily.net</a>
         </span>
       </footer>
+      )}
     </div>
     </WalkContext.Provider>
     </SourceContext.Provider>

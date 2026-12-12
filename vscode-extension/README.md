@@ -10,6 +10,8 @@ The BC Visual Composer web app in a VS Code panel, reading the AL extension in y
 - **Walk Through from Here** (right-click in an `.al` file, or the Command Palette) steps through what the
   procedure under the cursor does: its calls into your other codeunits (including `Codeunit.Run`) and table
   procedures, in order, and the tables they touch. It saves the file first.
+- The panel follows your VS Code colour theme (light, dark or high contrast) and uses a compact layout: the
+  process list and an object's details slide over the diagram rather than taking columns from it.
 - Nothing is sent anywhere: the files go from VS Code to the panel only.
 
 ## Develop

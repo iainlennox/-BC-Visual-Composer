@@ -54,11 +54,13 @@ interface Props {
   req: SourceRequest;
   /** true = a panel beside the diagram; false = a pop-up over everything. */
   docked: boolean;
+  /** False on a narrow screen, where there is no room to dock beside the diagram. */
+  canDock?: boolean;
   onDock: (docked: boolean) => void;
   onClose: () => void;
 }
 
-export function SourceViewer({ req, docked, onDock, onClose }: Props) {
+export function SourceViewer({ req, docked, canDock = true, onDock, onClose }: Props) {
   const [lines, setLines] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [focus, setFocus] = useState(req.line);
@@ -212,6 +214,7 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
                 Open on GitHub ↗
               </a>
             )}
+            {canDock && (
             <button
               className="src-dock"
               onClick={() => onDock(!docked)}
@@ -220,6 +223,7 @@ export function SourceViewer({ req, docked, onDock, onClose }: Props) {
             >
               {docked ? '⧉ Pop out' : '◨ Dock to side'}
             </button>
+            )}
             <button className="close" onClick={onClose} aria-label="Close">
               ×
             </button>

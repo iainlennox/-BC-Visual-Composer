@@ -21,6 +21,12 @@ const api: VsCodeApi | null = typeof acquireVsCodeApi === 'function' ? acquireVs
 
 export const inVSCode = api !== null;
 
+// Lets the stylesheet take VS Code's theme colours (html.in-vscode in styles.css).
+if (inVSCode) document.documentElement.classList.add('in-vscode');
+
+/** In VS Code with a light theme (VS Code puts the theme kind on <body>). */
+export const lightTheme = () => inVSCode && /\bvscode-(light|high-contrast-light)\b/.test(document.body.className);
+
 export const postToHost = (msg: ToHost) => api?.postMessage(msg);
 
 /** Listen for the extension host; returns the unsubscribe. Does nothing in a browser. */
