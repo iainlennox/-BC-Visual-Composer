@@ -62,6 +62,16 @@ jobs:
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
 
+      # The site's download of the VS Code extension (a deploy replaces the whole site, so build it here too).
+      - name: Build the VS Code extension
+        if: steps.commit.outputs.changed == 'true'
+        working-directory: vscode-extension
+        run: |
+          npm ci
+          npm run build
+          mkdir -p ../dist/downloads
+          npx -y @vscode/vsce@4 package --no-dependencies -o ../dist/downloads/bc-visual-composer.vsix
+
       # A push made by this workflow doesn't start other workflows, so deploy the build from here.
       - name: Deploy
         if: steps.commit.outputs.changed == 'true'

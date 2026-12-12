@@ -1,0 +1,14 @@
+{
+  "mimeTypes": {
+    ".vsix": "application/octet-stream"
+  },
+  "routes": [
+    {
+      "route": "/downloads/*",
+      "headers": {
+        "Content-Disposition": "attachment",
+        "Cache-Control": "no-cache"
+      }
+    }
+  ]
+}

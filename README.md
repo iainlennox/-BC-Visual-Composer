@@ -69,6 +69,15 @@ codeunits (including `Codeunit.Run`) and into procedures on your tables and tabl
 To try it, load the made-up sample in [`examples/credit-hold`](examples/credit-hold): a small extension that blocks
 posting for customers over their credit limit.
 
+### Use it in VS Code
+
+The same app runs in a VS Code panel beside your AL, reading the extension in your open workspace.
+[Download the extension](https://bcvisualcomposer.lennoxfamily.net/downloads/bc-visual-composer.vsix) (also linked
+from the welcome screen and the footer), then in VS Code open **Extensions**, choose **…** > **Install from VSIX…** and
+pick the file, or run `code --install-extension bc-visual-composer.vsix`. Then run **BC Visual Composer: Open**, or
+right-click a procedure in an `.al` file and choose **Walk Through from Here**. See
+[`vscode-extension/`](vscode-extension) for details. The download is rebuilt with every deploy of the site.
+
 ### First time here?
 
 The welcome screen explains what the app does and offers a short **tour**. The tour spotlights each part of the app in
@@ -247,3 +256,9 @@ Run the same check locally with `python3 -I scripts/weekly_check.py` (report in 
   - optionally use a small AL extension with custom API pages for tables v2.0 doesn't expose (Value Entry, VAT Entry,
     Item Application Entry, G/L Register). Event subscribers could record the actual call sequence during a posting.
 - **Compare mode:** diff two postings (for example Ship only vs Ship & Invoice, or Automatic Cost Posting on vs off).
+
+## License
+
+[MIT](LICENSE), for this project's own code, including the VS Code extension. Business Central, Microsoft Learn and
+the BCApps source belong to Microsoft: the descriptions taken from Learn, and the source shown from
+[microsoft/BCApps](https://github.com/microsoft/BCApps), stay under Microsoft's own terms.
